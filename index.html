@@ -499,6 +499,10 @@ function identifyCategory(name) {
     if (hasWord(name, "armv7|armv6|armhf|armel|arm32|arm64|aarch64"))
         return "arm";
 
+    // Plain binaries such as tash_linux_amd64 or tash_windows_amd64.exe
+    if (/^tash_[a-z]+_amd64(\.exe)?$/i.test(name))
+        return "portable";
+
     if (/(installer|setup|\.msi$|\.exe$|\.deb$|\.rpm$|\.pkg$)/i.test(name))
         return "installer";
 
