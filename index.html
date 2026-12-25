@@ -490,25 +490,25 @@ footer {
 
     <div class="os-grid" id="os-grid">
 
-        <button class="os-card" data-os="windows">
+        <button type="button" class="os-card" data-os="windows">
             <span class="os-detected" id="detected-windows"></span>
             <strong>Windows</strong>
             <small>Windows 10 / 11</small>
         </button>
 
-        <button class="os-card" data-os="linux">
+        <button type="button" class="os-card" data-os="linux">
             <span class="os-detected" id="detected-linux"></span>
             <strong>Linux</strong>
             <small>Linux distributions</small>
         </button>
 
-        <button class="os-card" data-os="macos">
+        <button type="button" class="os-card" data-os="macos">
             <span class="os-detected" id="detected-macos"></span>
             <strong>macOS</strong>
             <small>Apple computers</small>
         </button>
 
-        <button class="os-card" data-os="freebsd">
+        <button type="button" class="os-card" data-os="freebsd">
             <span class="os-detected" id="detected-freebsd"></span>
             <strong>FreeBSD</strong>
             <small>FreeBSD systems</small>
@@ -832,67 +832,70 @@ function renderDownloads() {
     }
 }
 
+// Register selector events immediately. They must work even if GitHub's API
+// is slow, rate-limited, or temporarily unavailable.
+document.querySelectorAll(".os-card").forEach(card => {
+    card.addEventListener("click", () => {
+        selectOS(card.dataset.os);
+    });
+});
+
+// Detect the current OS immediately and allow manual selection at any time.
+const detected = detectOS();
+if (detected) {
+    const detectedLabel = document.getElementById("detected-" + detected);
+    if (detectedLabel) detectedLabel.textContent = "● DETECTED";
+    selectOS(detected);
+}
+
 async function loadRelease() {
+    const versionElement = document.getElementById("selected-os");
+    const dateElement = document.getElementById("release-date");
+    const groupsElement = document.getElementById("download-groups");
+    const notesElement = document.getElementById("notes");
+
     try {
         const response = await fetch(API);
 
-        if (!response.ok)
-            throw new Error("Unable to fetch GitHub release.");
+        if (!response.ok) {
+            throw new Error(
+                response.status === 403
+                    ? "GitHub API rate limit reached. Try again later."
+                    : `Unable to fetch GitHub release (${response.status}).`
+            );
+        }
 
         currentRelease = await response.json();
 
-        document.getElementById("release-date").textContent =
+        dateElement.textContent =
             "Published: " +
             new Date(currentRelease.published_at).toLocaleDateString();
 
         document.getElementById("release-tag").textContent =
             currentRelease.prerelease ? "PRE-RELEASE" : "STABLE";
 
-        document.getElementById("version").textContent =
-            currentRelease.tag_name || "Latest";
-
-        document.getElementById("notes").textContent =
+        // The page has #selected-os, not #version. Keep the selected OS label
+        // intact; the release tag already communicates release status.
+        notesElement.textContent =
             currentRelease.body || "No release notes available.";
 
-        document.querySelectorAll(".os-card").forEach(card => {
-            card.addEventListener("click", () => {
-                selectOS(card.dataset.os);
-            });
-        });
-
-        const detected = detectOS();
-
-        if (detected) {
-            const detectedLabel =
-                document.getElementById("detected-" + detected);
-
-            if (detectedLabel)
-                detectedLabel.textContent = "● DETECTED";
-
-            selectOS(detected);
+        if (selectedOS) {
+            renderDownloads();
         } else {
-            document.getElementById("selected-os").textContent =
-                "Select an OS";
-
-            document.getElementById("release-date").textContent +=
-                " · Choose your OS manually.";
-
-            document.getElementById("download-groups").textContent =
+            groupsElement.textContent =
                 "Select your operating system above.";
         }
-
     } catch (error) {
-        document.getElementById("version").textContent =
-            "Unavailable";
-
-        document.getElementById("release-date").textContent =
-            error.message;
-
-        document.getElementById("download-groups").textContent =
+        dateElement.textContent = error.message;
+        groupsElement.textContent =
             "Unable to load downloads. Check the GitHub Releases page.";
+
+        if (notesElement) {
+            notesElement.textContent =
+                "Release notes are unavailable right now.";
+        }
     }
 }
-
 loadRelease();
 </script>
 
