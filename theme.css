@@ -4,11 +4,7 @@ h1, h2, h3, .logo, .button, .os-card strong { font-family: "Chakra Petch", "Sego
 nav:not(.wiki-sidebar) { position: sticky; top: 0; z-index: 20; border-bottom: 3px solid var(--purple2); }
 section { scroll-margin-top: 75px; }
 .logo::before { content: ""; width: 16px; height: 16px; background: var(--purple); box-shadow: 8px 8px 0 var(--purple2); margin-right: 8px; }
-.logo img {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
-}
+
 .hero { padding: 70px 0; background-color: #0c0b12;
     background-image: linear-gradient(#a78bfa14 2px, transparent 2px), linear-gradient(90deg, #a78bfa14 2px, transparent 2px);
     animation: grid 8s linear infinite; }
