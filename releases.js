@@ -1,94 +1,104 @@
-// Stable / Pre-release switch for downloads and release notes
+// Stable / Preview / Old tabs for downloads and release notes
 (() => {
+    // "V.1.2.2" -> "1.2.2", "pre-0.12" -> "0.12"
+    const version = r => r.tag_name.match(/\d+(\.\d+)*/)?.[0] || "0";
+
+    // Compares number by number, so 1.2.10 is newer than 1.2.9
+    const newer = (a, b) =>
+        version(b).localeCompare(version(a), undefined, { numeric: true });
+
+    // Drop leftover files named after a different version
+    function clean(release) {
+        const own = `tash_${version(release)}_`;
+        if (release.assets.some(a => a.name.startsWith(own)))
+            release.assets = release.assets.filter(a =>
+                !/^tash_\d+(\.\d+)+_/.test(a.name) || a.name.startsWith(own));
+        return release;
+    }
+
+    function sortChannels(all) {
+        const sorted = all.filter(r => !r.draft).map(clean).sort(newer);
+        const stable = sorted.find(r => !r.prerelease);
+        const preview = sorted.find(r =>
+            r.prerelease && (!stable || newer(r, stable) < 0));
+        return {
+            stable: stable ? [stable] : [],
+            preview: preview ? [preview] : [],
+            old: sorted.filter(r => r !== stable && r !== preview)
+        };
+    }
+
+    const set = (id, value) => document.getElementById(id).textContent = value;
     const bar = document.createElement("div");
     bar.className = "channels";
     document.querySelector("#os-downloads .release-top").before(bar);
-
-    const cache = {};
-    let wanted = "stable";
-
-    async function getRelease(channel) {
-        if (cache[channel]) return cache[channel];
-        const url = "https://api.github.com/repos/nypryt/Tash/releases" +
-            (channel === "stable" ? "/latest" : "?per_page=30");
-        const response = await fetch(url, {
-            headers: { Accept: "application/vnd.github.full+json" }
-        });
-        if (response.status === 404) return null;
-        if (!response.ok) throw new Error(
-            response.status === 403
-                ? "GitHub rate limit reached. Try again later."
-                : `GitHub request failed (${response.status}).`);
-        const data = await response.json();
-        if (channel === "stable") return (cache[channel] = data);
-
-        const list = data
-            .filter(r => r.prerelease && !r.draft)
-            .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
-        if (!list.length) return null;
-        fillPicker(list);
-        return (cache[channel] = list[0]);
-    }
-
-    // Lets visitors pick older pre-releases, newest first
     const picker = document.createElement("select");
-    picker.setAttribute("aria-label", "Pre-release version");
+    picker.setAttribute("aria-label", "Older version");
     picker.hidden = true;
-    let prereleases = [];
 
-    function fillPicker(list) {
-        prereleases = list;
-        picker.replaceChildren(...list.map((r, i) => new Option(r.tag_name, i)));
-    }
+    let channels = null;
+    let channel = "stable";
+    let failure = "Loading releases...";
 
-    picker.onchange = () => {
-        cache.pre = prereleases[picker.value];
-        show(cache.pre);
-    };
-
-    function show(release, message) {
-        currentRelease = release;
-        const set = (id, value) => document.getElementById(id).textContent = value;
-        set("release-tag", !release ? "NONE" : release.prerelease ? "PRE-RELEASE" : "STABLE");
+    function show(release) {
+        currentRelease = release || null;
+        const message = failure || `There is no ${channel} release right now.`;
+        set("release-tag", release ? channel.toUpperCase() : "NONE");
         set("release-date", release
             ? `${release.tag_name} · Published: ${new Date(release.published_at).toLocaleDateString()}`
             : message);
 
         const notes = document.getElementById("notes");
         if (release?.body_html) notes.innerHTML = release.body_html;
-        else notes.textContent = release?.body || "No release notes available.";
+        else notes.textContent = release?.body || message;
 
         if (!release) set("download-groups", message);
         else if (selectedOS) renderDownloads();
         else set("download-groups", "Select your operating system above.");
     }
 
-    async function choose(channel) {
-        wanted = channel;
-        [...bar.children].forEach(b =>
-            b.setAttribute("aria-pressed", b.dataset.channel === channel));
-        let release = null, message = channel === "stable"
-            ? "There is no stable release yet."
-            : "There is no pre-release right now.";
-        try {
-            release = await getRelease(channel);
-        } catch (error) {
-            message = error.message;
-        }
-        if (wanted !== channel) return;
-        picker.hidden = channel !== "pre" || !release;
-        show(release, message);
+    function choose(name) {
+        channel = name;
+        [...bar.querySelectorAll("button")].forEach(b =>
+            b.setAttribute("aria-pressed", b.dataset.channel === name));
+        const list = channels?.[name] || [];
+        picker.hidden = name !== "old" || !list.length;
+        picker.replaceChildren(...list.map((r, i) => new Option(r.tag_name, i)));
+        show(list[0]);
     }
 
-    [["stable", "STABLE (LATEST)"], ["pre", "PRE-RELEASE"]].forEach(([channel, label]) => {
+    picker.onchange = () => show(channels.old[picker.value]);
+
+    ["stable", "preview", "old"].forEach(name => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "button";
-        button.dataset.channel = channel;
-        button.textContent = label;
-        button.setAttribute("aria-pressed", channel === "stable");
-        button.onclick = () => choose(channel);
+        button.dataset.channel = name;
+        button.textContent = name.toUpperCase();
+        button.onclick = () => choose(name);
         bar.append(button);
     });
     bar.append(picker);
+
+    async function load() {
+        try {
+            const response = await fetch(
+                "https://api.github.com/repos/nypryt/Tash/releases?per_page=100",
+                { headers: { Accept: "application/vnd.github.full+json" } });
+            if (!response.ok) throw new Error(response.status === 403
+                ? "GitHub rate limit reached. Try again later."
+                : `GitHub request failed (${response.status}).`);
+            channels = sortChannels(await response.json());
+            failure = "";
+        } catch (error) {
+            failure = error.message;
+        }
+        // The top button always uses the stable release
+        currentRelease = channels?.stable[0] || null;
+        if (currentRelease) updateHeroDownload();
+        choose(channel);
+    }
+
+    choose("stable");
+    load();
 })();
