@@ -295,6 +295,8 @@ nav.wiki-sidebar { background: var(--panel); border: 1px solid var(--border); pa
 .wiki-sidebar a { display: block; padding: 3px 0; color: var(--muted); }
 .wiki-sidebar a:hover, .wiki-sidebar a.active { color: var(--purple); }
 .notes.wiki-page { max-height: 700px; }
+.wiki-footer { grid-column: 1 / -1; color: var(--muted); font-size: 12px; text-align: center; }
+.wiki-footer a { color: var(--purple); }
 @media (max-width: 650px) { .wiki-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Footer */
@@ -450,6 +452,7 @@ footer {
     <div class="wiki-layout">
         <nav class="wiki-sidebar" id="wiki-sidebar" aria-label="Wiki pages">Loading...</nav>
         <div class="notes wiki-page" id="wiki-page">Loading...</div>
+        <div class="wiki-footer" id="wiki-footer"></div>
     </div>
 </div>
 </section>
@@ -834,6 +837,13 @@ async function loadWiki() {
     }
 
     showWikiPage("Home");
+
+    try {
+        const footer = document.getElementById("wiki-footer");
+        (await renderMarkdown("_Footer", footer))();
+    } catch {
+        // No _Footer page in the wiki yet
+    }
 }
 
 loadWiki();
