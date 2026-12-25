@@ -5,9 +5,7 @@ nav:not(.wiki-sidebar) { position: sticky; top: 0; z-index: 20; border-bottom: 3
 section { scroll-margin-top: 75px; }
 
 .hero { padding: 70px 0; background-color: #0c0b12;
-    background-image: linear-gradient(#a78bfa14 2px, transparent 2px), linear-gradient(90deg, #a78bfa14 2px, transparent 2px);
-    animation: grid 8s linear infinite; }
-@keyframes grid { to { background-position: 38px 38px; } }
+    background-image: linear-gradient(#a78bfa14 2px, transparent 2px), linear-gradient(90deg, #a78bfa14 2px, transparent 2px); }
 .hero .container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 44px; align-items: center; width: min(1200px, 92%); }
 h1 { font-size: clamp(42px, 5.6vw, 72px); letter-spacing: -1px; text-shadow: 5px 5px 0 #3b2b73; }
 h1 span { display: block; }
@@ -36,18 +34,13 @@ h2::after { content: ""; display: block; width: 14px; height: 14px; margin-top: 
 .term pre { padding: 18px; min-height: 250px; overflow-x: auto; font: inherit; }
 .term small { display: block; padding: 0 18px 10px; color: var(--muted); }
 
-.ticker { overflow: hidden; white-space: nowrap; background: var(--purple2); color: #0c0b12; font: 700 14px/44px "JetBrains Mono", monospace; }
-.ticker div { display: inline-block; animation: tick 30s linear infinite; }
-.ticker:hover div { animation-play-state: paused; }
-@keyframes tick { to { transform: translateX(-50%); } }
 
 @media (max-width: 900px) { .hero .container { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero, .ticker div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; }  }
 
 /* terminal window */
 .term-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; background: var(--purple2); color: #fff; font-weight: 700; }
-.term-bar button, .term-keys button { font: inherit; cursor: pointer; border: 2px solid currentColor; background: none; color: inherit; padding: 1px 10px; }
-.term-screen { height: 320px; padding: 10px; overflow: hidden; }
-.term-keys { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; color: var(--purple); border-top: 2px solid var(--purple2); }
+.term-bar button { font: inherit; cursor: pointer; border: 2px solid currentColor; background: none; color: inherit; padding: 1px 10px; }
+.term-screen { height: 390px; padding: 10px; overflow: hidden; }
 .term.big { position: fixed; inset: 4vh 4vw; z-index: 50; display: flex; flex-direction: column; }
 .term.big .term-screen { flex: 1; height: auto; min-height: 0; }
