@@ -508,6 +508,7 @@ footer {
 </div>
 </footer>
 
+<script src="popup.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
 
@@ -535,6 +536,8 @@ const categoryNames = {
 const CHECKSUM = /(sha256|sha512|sha1|checksum|checksums|\.sig$|\.asc$|\.minisig$)/i;
 
 function detectOS() {
+    if (window.tashMobile) return null; // Android is not desktop Linux
+
     // Best-effort. Users can always pick a different OS manually.
     const platform =
         navigator.userAgentData?.platform ||
@@ -724,6 +727,8 @@ async function detectBuild() {
 }
 
 async function updateHeroDownload() {
+    if (window.tashMobile) return;
+
     const build = await detectBuild();
     const label = document.getElementById("your-build");
     const asset = build && currentRelease.assets.find(a =>
