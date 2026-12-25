@@ -68,6 +68,82 @@ nav {
 }
 
 
+/* OS SELECTOR */
+
+.os-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.os-card {
+    position: relative;
+    text-align: left;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 22px;
+    cursor: pointer;
+    transition: .2s;
+    font-family: inherit;
+}
+
+.os-card:hover {
+    border-color: var(--purple);
+    background: var(--panel2);
+}
+
+.os-card.active {
+    border-color: var(--purple2);
+    background: #211a31;
+}
+
+.os-card strong {
+    display: block;
+    font-size: 17px;
+    margin-bottom: 5px;
+}
+
+.os-card small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.os-detected {
+    display: block;
+    color: var(--green);
+    font: 10px monospace;
+    margin-bottom: 9px;
+}
+
+.download-category {
+    margin-top: 25px;
+}
+
+.category-title {
+    font: 12px monospace;
+    letter-spacing: 1.5px;
+    color: var(--purple);
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+}
+
+.no-assets {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 12px;
+    background: var(--panel2);
+}
+
+@media(max-width: 600px) {
+    .os-grid {
+        grid-template-columns: 1fr;
+    }
+}
+    
+
 .nav-links {
     display: flex;
     gap: 26px;
@@ -402,35 +478,58 @@ footer {
 
 <main>
 
+
 <section id="downloads">
 <div class="container">
 
     <div class="section-label">01 / DISTRIBUTION</div>
-    <h2>Downloads</h2>
-
+    <h2>Download Tash.</h2>
     <p class="section-description">
-        Get the latest version of Tash.
-        All published release assets are listed below.
+        Select your operating system to find the right build.
     </p>
 
-    <div class="download-panel">
+    <div class="os-grid" id="os-grid">
+
+        <button class="os-card" data-os="windows">
+            <span class="os-detected" id="detected-windows"></span>
+            <strong>Windows</strong>
+            <small>Windows 10 / 11</small>
+        </button>
+
+        <button class="os-card" data-os="linux">
+            <span class="os-detected" id="detected-linux"></span>
+            <strong>Linux</strong>
+            <small>Linux distributions</small>
+        </button>
+
+        <button class="os-card" data-os="macos">
+            <span class="os-detected" id="detected-macos"></span>
+            <strong>macOS</strong>
+            <small>Apple computers</small>
+        </button>
+
+    </div>
+
+    <div class="download-panel" id="os-downloads">
 
         <div class="release-top">
             <div>
-                <div class="version" id="version">
-                    Loading...
+                <div class="version" id="selected-os">
+                    Select an OS
                 </div>
                 <div class="release-meta" id="release-date">
-                    Fetching release information...
+                    Choose your operating system above.
                 </div>
             </div>
 
-            <div class="tag">LATEST RELEASE</div>
+            <div class="tag" id="release-tag">
+                LATEST RELEASE
+            </div>
         </div>
 
-        <div id="assets" class="asset-list">
+        <div id="download-groups">
             <div class="loading">
-                > FETCHING RELEASE ASSETS...
+                > SELECT YOUR OPERATING SYSTEM
             </div>
         </div>
 
@@ -443,6 +542,7 @@ footer {
         </div>
 
     </div>
+
 </div>
 </section>
 
@@ -528,45 +628,144 @@ footer {
 </footer>
 
 <script>
+
 const API =
     "https://api.github.com/repos/nypryt/Tash/releases/latest";
 
-async function loadRelease() {
-    const assets = document.getElementById("assets");
-    const version = document.getElementById("version");
-    const date = document.getElementById("release-date");
-    const notes = document.getElementById("notes");
+let currentRelease = null;
+let selectedOS = null;
 
-    try {
-        const response = await fetch(API);
+const operatingSystems = {
+    windows: {
+        label: "Windows",
+        detect: /Windows/i
+    },
+    linux: {
+        label: "Linux",
+        detect: /Linux|X11/i
+    },
+    macos: {
+        label: "macOS",
+        detect: /Macintosh|Mac OS/i
+    }
+};
 
-        if (!response.ok) {
-            throw new Error("No published release found.");
+function detectOS() {
+    const platform =
+        navigator.userAgentData?.platform ||
+        navigator.platform ||
+        navigator.userAgent;
+
+    for (const [key, os] of Object.entries(operatingSystems)) {
+        if (os.detect.test(platform)) return key;
+    }
+
+    return "windows";
+}
+
+function identifyOS(filename) {
+    const name = filename.toLowerCase();
+
+    if (/windows|win32|win64|\.exe|\.msi/.test(name))
+        return "windows";
+
+    if (/linux|ubuntu|debian|fedora|\.appimage|\.deb|\.rpm/.test(name))
+        return "linux";
+
+    if (/macos|mac-os|darwin|osx|\.dmg|\.pkg/.test(name))
+        return "macos";
+
+    return "generic";
+}
+
+function identifyCategory(filename) {
+    const name = filename.toLowerCase();
+
+    if (/sha256|sha512|checksum|checksums|\.sig$|\.asc$/.test(name))
+        return "other";
+
+    if (/arm64|aarch64|arm32|armv7|armhf|arm/.test(name))
+        return "arm";
+
+    if (/i386|i686|x86-32|32bit|32-bit|win32/.test(name))
+        return "32bit";
+
+    if (/installer|setup|\.msi$|\.exe$|\.deb$|\.rpm$|\.pkg$/.test(name))
+        return "installer";
+
+    if (/portable|\.zip$|\.tar\.gz$|\.tar\.xz$/.test(name))
+        return "portable";
+
+    return "other";
+}
+
+const categoryNames = {
+    installer: "INSTALLER",
+    portable: "PORTABLE",
+    arm: "ARM BUILDS",
+    "32bit": "32-BIT BUILDS",
+    other: "OTHER"
+};
+
+function selectOS(os) {
+    selectedOS = os;
+
+    document.querySelectorAll(".os-card").forEach(card => {
+        card.classList.toggle(
+            "active",
+            card.dataset.os === os
+        );
+    });
+
+    document.getElementById("selected-os").textContent =
+        operatingSystems[os].label;
+
+    renderDownloads();
+}
+
+function renderDownloads() {
+    const container = document.getElementById("download-groups");
+    container.replaceChildren();
+
+    if (!currentRelease) return;
+
+    const groups = {
+        installer: [],
+        portable: [],
+        arm: [],
+        "32bit": [],
+        other: []
+    };
+
+    currentRelease.assets.forEach(asset => {
+        const os = identifyOS(asset.name);
+        const category = identifyCategory(asset.name);
+
+        // Only show builds for this OS and
+        // generic files such as checksums.
+        if (os !== selectedOS && os !== "generic") return;
+
+        groups[category].push(asset);
+    });
+
+    Object.entries(groups).forEach(([category, assets]) => {
+        const section = document.createElement("div");
+        section.className = "download-category";
+
+        const heading = document.createElement("div");
+        heading.className = "category-title";
+        heading.textContent = categoryNames[category];
+
+        section.appendChild(heading);
+
+        if (assets.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "no-assets";
+            empty.textContent = "No files available.";
+            section.appendChild(empty);
         }
 
-        const release = await response.json();
-
-        version.textContent = release.tag_name || "Latest";
-        date.textContent =
-            "Published: " +
-            new Date(release.published_at).toLocaleDateString() +
-            " · " +
-            (release.prerelease ? "Pre-release" : "Stable release");
-
-        notes.textContent =
-            release.body || "No release notes provided.";
-
-        assets.replaceChildren();
-
-        if (!release.assets || release.assets.length === 0) {
-            const message = document.createElement("div");
-            message.className = "loading";
-            message.textContent =
-                "> No downloadable binaries attached to this release.";
-            assets.appendChild(message);
-        }
-
-        release.assets.forEach(asset => {
+        assets.forEach(asset => {
             const row = document.createElement("a");
             row.className = "asset";
             row.href = asset.browser_download_url;
@@ -591,20 +790,65 @@ async function loadRelease() {
             download.textContent = "DOWNLOAD →";
 
             row.append(info, download);
-            assets.appendChild(row);
+            section.appendChild(row);
         });
 
+        container.appendChild(section);
+    });
+}
+
+async function loadRelease() {
+    try {
+        const response = await fetch(API);
+
+        if (!response.ok)
+            throw new Error("Unable to fetch GitHub release.");
+
+        currentRelease = await response.json();
+
+        document.getElementById("release-date").textContent =
+            "Published: " +
+            new Date(currentRelease.published_at).toLocaleDateString();
+
+        document.getElementById("release-tag").textContent =
+            currentRelease.prerelease ? "PRE-RELEASE" : "STABLE";
+
+        const detected = detectOS();
+
+        const detectedLabel =
+            document.getElementById("detected-" + detected);
+
+        if (detectedLabel)
+            detectedLabel.textContent = "● DETECTED";
+
+        document.querySelectorAll(".os-card").forEach(card => {
+            card.addEventListener("click", () => {
+                selectOS(card.dataset.os);
+            });
+        });
+
+        selectOS(detected);
+
+        document.getElementById("version").textContent =
+            currentRelease.tag_name;
+
+        document.getElementById("notes").textContent =
+            currentRelease.body || "No release notes available.";
+
     } catch (error) {
-        version.textContent = "Unavailable";
-        date.textContent = "Could not load release information.";
+        document.getElementById("version").textContent =
+            "Unavailable";
 
-        assets.textContent =
-            "Unable to retrieve GitHub releases. " +
-            "Visit the releases page directly.";
+        document.getElementById("release-date").textContent =
+            error.message;
 
-        notes.textContent = error.message;
+        document.getElementById("download-groups").textContent =
+            "Unable to load downloads. Check the GitHub Releases page.";
     }
 }
+
+loadRelease();
+
 
 loadRelease();
 </script>
