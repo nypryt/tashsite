@@ -1,0 +1,45 @@
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap");
+html { scroll-behavior: smooth; }
+h1, h2, h3, .logo, .button, .os-card strong { font-family: "Chakra Petch", "Segoe UI", sans-serif; }
+nav:not(.wiki-sidebar) { position: sticky; top: 0; z-index: 20; border-bottom: 3px solid var(--purple2); }
+section { scroll-margin-top: 75px; }
+.logo::before { content: ""; width: 16px; height: 16px; background: var(--purple); box-shadow: 8px 8px 0 var(--purple2); margin-right: 8px; }
+
+.hero { padding: 70px 0; background-color: #0c0b12;
+    background-image: linear-gradient(#a78bfa14 2px, transparent 2px), linear-gradient(90deg, #a78bfa14 2px, transparent 2px);
+    animation: grid 8s linear infinite; }
+@keyframes grid { to { background-position: 38px 38px; } }
+.hero .container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 44px; align-items: center; width: min(1200px, 92%); }
+h1 { font-size: clamp(42px, 5.6vw, 72px); letter-spacing: -1px; text-shadow: 5px 5px 0 #3b2b73; }
+h1 span { display: block; }
+
+/* chunky blocks */
+.button, .os-card, .feature, .download-panel, .notes, nav.wiki-sidebar, .term {
+    border-width: 2px; box-shadow: 6px 6px 0 #2a2140; }
+.button, .os-card, .feature { transition: transform .12s, box-shadow .12s, border-color .12s; }
+.button:hover, .os-card:hover, .feature:hover { transform: translate(-4px, -4px); box-shadow: 10px 10px 0 var(--purple2); border-color: var(--purple); }
+.button:active, .os-card:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--purple2); }
+.os-grid, .features { gap: 18px; }
+.os-card.active { box-shadow: 6px 6px 0 var(--purple2); }
+.asset:hover { background: #251c3d; box-shadow: inset 6px 0 0 var(--purple); }
+h2 { font-size: 40px; }
+h2::after { content: ""; display: block; width: 14px; height: 14px; margin-top: 6px; background: var(--purple2);
+    box-shadow: 20px 0 0 #6d49c9, 40px 0 0 #4a3587, 60px 0 0 #2a2140; }
+.feature h3 { font-size: 20px; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+
+/* terminal preview */
+.term { background: #09090d; border: 2px solid var(--purple2); box-shadow: 12px 12px 0 #3b2b73; font: 12px/1.9 "JetBrains Mono", monospace; }
+.term-tabs { display: flex; flex-wrap: wrap; border-bottom: 2px solid var(--purple2); }
+.term-tabs button { background: none; border: 0; color: var(--muted); padding: 10px 16px; font: inherit; cursor: pointer; }
+.term-tabs button[aria-pressed="true"] { background: var(--purple2); color: #fff; }
+.term pre { padding: 18px; min-height: 250px; overflow-x: auto; font: inherit; }
+.term small { display: block; padding: 0 18px 10px; color: var(--muted); }
+
+.ticker { overflow: hidden; white-space: nowrap; background: var(--purple2); color: #0c0b12; font: 700 14px/44px "JetBrains Mono", monospace; }
+.ticker div { display: inline-block; animation: tick 30s linear infinite; }
+.ticker:hover div { animation-play-state: paused; }
+@keyframes tick { to { transform: translateX(-50%); } }
+
+@media (max-width: 900px) { .hero .container { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero, .ticker div { animation: none; } }
