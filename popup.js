@@ -38,6 +38,7 @@
         const box = document.createElement("dialog");
         box.id = "setup";
         box.className = "term setup";
+        box.style.color = "#eeeef5";
         box.innerHTML = '<div class="term-bar"><span></span><button type="button" aria-label="Close">X</button></div><div class="setup-body"></div>';
         box.querySelector("span").textContent = title;
         box.querySelector("button").onclick = () => box.close();
