@@ -2,32 +2,623 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nypr Studioz</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101014">
 
-    <style>
-        body {
-            background: #0b0b12;
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 100px 20px;
-        }
+<title>Tash | Nypr Studioz</title>
+<meta name="description" content="Download Tash, a terminal dashboard developed by Nypr Studioz.">
 
-        h1 {
-            font-size: 50px;
-            color: #a78bfa;
-        }
+<style>
+:root {
+    --bg: #101014;
+    --panel: #18181f;
+    --panel2: #202029;
+    --border: #30303c;
+    --purple: #a78bfa;
+    --purple2: #8b5cf6;
+    --text: #eeeeF5;
+    --muted: #92929f;
+    --green: #7ee0ae;
+}
 
-        p {
-            color: #aaa;
-        }
-    </style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+    line-height: 1.6;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.container {
+    width: min(1080px, 90%);
+    margin: auto;
+}
+
+/* Navigation */
+
+nav {
+    border-bottom: 1px solid var(--border);
+    background: #101014;
+}
+
+.nav-inner {
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.logo-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    background: var(--purple2);
+    color: white;
+    font-weight: 900;
+    font-size: 20px;
+}
+
+.nav-links {
+    display: flex;
+    gap: 26px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.nav-links a:hover {
+    color: var(--purple);
+}
+
+/* Hero */
+
+.hero {
+    padding: 100px 0 75px;
+    border-bottom: 1px solid var(--border);
+    background-image:
+        linear-gradient(#ffffff07 1px, transparent 1px),
+        linear-gradient(90deg, #ffffff07 1px, transparent 1px);
+    background-size: 38px 38px;
+}
+
+.eyebrow {
+    color: var(--purple);
+    font-family: monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+}
+
+h1 {
+    font-size: clamp(42px, 7vw, 76px);
+    line-height: 1.05;
+    letter-spacing: -3px;
+    max-width: 750px;
+}
+
+h1 span {
+    color: var(--purple);
+}
+
+.hero-description {
+    color: var(--muted);
+    max-width: 530px;
+    margin: 24px 0 30px;
+    font-size: 16px;
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 13px 22px;
+    font-weight: 700;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    transition: .2s;
+}
+
+.button.primary {
+    background: var(--purple2);
+    border-color: var(--purple2);
+    color: white;
+}
+
+.button:hover {
+    transform: translateY(-2px);
+    border-color: var(--purple);
+}
+
+.status {
+    margin-top: 28px;
+    color: var(--muted);
+    font: 11px monospace;
+}
+
+.status span {
+    color: var(--green);
+}
+
+/* Sections */
+
+section {
+    padding: 70px 0;
+}
+
+.section-label {
+    color: var(--purple);
+    font: 12px monospace;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+h2 {
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+.section-description {
+    color: var(--muted);
+    margin-bottom: 28px;
+    font-size: 14px;
+}
+
+/* Downloads */
+
+.download-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 28px;
+}
+
+.release-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+.version {
+    font: 700 28px monospace;
+    color: var(--purple);
+}
+
+.tag {
+    color: var(--green);
+    font: 11px monospace;
+    border: 1px solid #356c51;
+    padding: 5px 9px;
+}
+
+.release-meta {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.asset-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.asset {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    transition: .2s;
+}
+
+.asset:hover {
+    border-color: var(--purple);
+}
+
+.asset-name {
+    font: 13px monospace;
+    overflow-wrap: anywhere;
+}
+
+.asset-info {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.asset-download {
+    color: var(--purple);
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.loading {
+    color: var(--muted);
+    padding: 20px 0;
+    font: 13px monospace;
+}
+
+/* Features */
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.feature {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 22px;
+}
+
+.feature-number {
+    color: var(--purple);
+    font: 12px monospace;
+}
+
+.feature h3 {
+    margin: 15px 0 8px;
+    font-size: 16px;
+}
+
+.feature p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Release notes */
+
+.notes {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 24px;
+    color: var(--muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 13px/1.8 monospace;
+    max-height: 450px;
+    overflow-y: auto;
+}
+
+/* Footer */
+
+footer {
+    border-top: 1px solid var(--border);
+    padding: 30px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.footer-inner {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+/* Mobile */
+
+@media (max-width: 650px) {
+    .nav-links {
+        gap: 12px;
+        font-size: 11px;
+    }
+
+    .hero {
+        padding: 75px 0 55px;
+    }
+
+    .features {
+        grid-template-columns: 1fr;
+    }
+
+    .download-panel {
+        padding: 18px;
+    }
+
+    .asset {
+        align-items: flex-start;
+    }
+
+    .asset-download {
+        font-size: 11px;
+    }
+}
+</style>
 </head>
+
 <body>
-    <h1>Nypr Studioz</h1>
-    <p>Technology. Creativity. Innovation.</p>
-    <p>Welcome to my little corner of the internet.</p>
+
+<nav>
+<div class="container nav-inner">
+    <a href="#" class="logo">
+        <div class="logo-icon">T</div>
+        TASH
+    </a>
+
+    <div class="nav-links">
+        <a href="#downloads">Downloads</a>
+        <a href="#features">Features</a>
+        <a href="https://github.com/nypryt/Tash">GitHub</a>
+    </div>
+</div>
+</nav>
+
+<header class="hero">
+<div class="container">
+
+    <div class="eyebrow">
+        NYPR STUDIOZ / NYPODE
+    </div>
+
+    <h1>
+        CONTROL YOUR
+        <span>ENVIRONMENT.</span>
+    </h1>
+
+    <p class="hero-description">
+        Tash is a terminal dashboard designed to bring
+        your system management tools and monitoring
+        capabilities together in one place.
+    </p>
+
+    <div class="actions">
+        <a href="#downloads" class="button primary">
+            DOWNLOAD TASH →
+        </a>
+
+        <a href="https://github.com/nypryt/Tash"
+           class="button">
+            VIEW SOURCE CODE
+        </a>
+    </div>
+
+    <div class="status">
+        <span>●</span> RELEASE INFORMATION CONNECTED TO GITHUB
+    </div>
+
+</div>
+</header>
+
+<main>
+
+<section id="downloads">
+<div class="container">
+
+    <div class="section-label">01 / DISTRIBUTION</div>
+    <h2>Downloads</h2>
+
+    <p class="section-description">
+        Get the latest version of Tash.
+        All published release assets are listed below.
+    </p>
+
+    <div class="download-panel">
+
+        <div class="release-top">
+            <div>
+                <div class="version" id="version">
+                    Loading...
+                </div>
+                <div class="release-meta" id="release-date">
+                    Fetching release information...
+                </div>
+            </div>
+
+            <div class="tag">LATEST RELEASE</div>
+        </div>
+
+        <div id="assets" class="asset-list">
+            <div class="loading">
+                > FETCHING RELEASE ASSETS...
+            </div>
+        </div>
+
+        <div style="margin-top:22px">
+            <a class="button"
+               href="https://github.com/nypryt/Tash/releases"
+               target="_blank" rel="noopener">
+                ALL RELEASES →
+            </a>
+        </div>
+
+    </div>
+</div>
+</section>
+
+<section id="features">
+<div class="container">
+
+    <div class="section-label">02 / CAPABILITIES</div>
+    <h2>Built for your workflow.</h2>
+
+    <p class="section-description">
+        A unified terminal experience.
+    </p>
+
+    <div class="features">
+
+        <div class="feature">
+            <div class="feature-number">MODULE / 01</div>
+            <h3>System Monitoring</h3>
+            <p>
+                Access system information and
+                monitoring capabilities through
+                a terminal interface.
+            </p>
+        </div>
+
+        <div class="feature">
+            <div class="feature-number">MODULE / 02</div>
+            <h3>Service Management</h3>
+            <p>
+                Work with supported services and
+                integrations from one dashboard.
+            </p>
+        </div>
+
+        <div class="feature">
+            <div class="feature-number">MODULE / 03</div>
+            <h3>Terminal First</h3>
+            <p>
+                A focused interface designed
+                around terminal workflows.
+            </p>
+        </div>
+
+    </div>
+</div>
+</section>
+
+<section id="release-notes">
+<div class="container">
+
+    <div class="section-label">03 / CHANGELOG</div>
+    <h2>Release notes</h2>
+
+    <p class="section-description">
+        What's included in the latest release.
+    </p>
+
+    <div class="notes" id="notes">
+        Loading release notes...
+    </div>
+
+</div>
+</section>
+
+</main>
+
+<footer>
+<div class="container footer-inner">
+    <div>
+        TASH © 2026 NYPR STUDIOZ
+    </div>
+
+    <div>
+        DEVELOPED BY NYPR
+    </div>
+
+    <div>
+        <a href="https://github.com/nypryt/Tash">
+            GITHUB ↗
+        </a>
+    </div>
+</div>
+</footer>
+
+<script>
+const API =
+    "https://api.github.com/repos/nypryt/Tash/releases/latest";
+
+async function loadRelease() {
+    const assets = document.getElementById("assets");
+    const version = document.getElementById("version");
+    const date = document.getElementById("release-date");
+    const notes = document.getElementById("notes");
+
+    try {
+        const response = await fetch(API);
+
+        if (!response.ok) {
+            throw new Error("No published release found.");
+        }
+
+        const release = await response.json();
+
+        version.textContent = release.tag_name || "Latest";
+        date.textContent =
+            "Published: " +
+            new Date(release.published_at).toLocaleDateString() +
+            " · " +
+            (release.prerelease ? "Pre-release" : "Stable release");
+
+        notes.textContent =
+            release.body || "No release notes provided.";
+
+        assets.replaceChildren();
+
+        if (!release.assets || release.assets.length === 0) {
+            const message = document.createElement("div");
+            message.className = "loading";
+            message.textContent =
+                "> No downloadable binaries attached to this release.";
+            assets.appendChild(message);
+        }
+
+        release.assets.forEach(asset => {
+            const row = document.createElement("a");
+            row.className = "asset";
+            row.href = asset.browser_download_url;
+            row.target = "_blank";
+            row.rel = "noopener";
+
+            const info = document.createElement("div");
+
+            const name = document.createElement("div");
+            name.className = "asset-name";
+            name.textContent = asset.name;
+
+            const size = document.createElement("div");
+            size.className = "asset-info";
+            size.textContent =
+                (asset.size / 1024 / 1024).toFixed(2) + " MB";
+
+            info.append(name, size);
+
+            const download = document.createElement("span");
+            download.className = "asset-download";
+            download.textContent = "DOWNLOAD →";
+
+            row.append(info, download);
+            assets.appendChild(row);
+        });
+
+    } catch (error) {
+        version.textContent = "Unavailable";
+        date.textContent = "Could not load release information.";
+
+        assets.textContent =
+            "Unable to retrieve GitHub releases. " +
+            "Visit the releases page directly.";
+
+        notes.textContent = error.message;
+    }
+}
+
+loadRelease();
+</script>
+
 </body>
 </html>
