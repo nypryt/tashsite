@@ -72,7 +72,7 @@ nav {
 
 .os-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 12px;
     margin-bottom: 18px;
 }
@@ -508,6 +508,12 @@ footer {
             <small>Apple computers</small>
         </button>
 
+        <button class="os-card" data-os="freebsd">
+            <span class="os-detected" id="detected-freebsd"></span>
+            <strong>FreeBSD</strong>
+            <small>FreeBSD systems</small>
+        </button>
+
     </div>
 
     <div class="download-panel" id="os-downloads">
@@ -628,7 +634,6 @@ footer {
 </footer>
 
 <script>
-
 const API =
     "https://api.github.com/repos/nypryt/Tash/releases/latest";
 
@@ -647,10 +652,16 @@ const operatingSystems = {
     macos: {
         label: "macOS",
         detect: /Macintosh|Mac OS/i
+    },
+    freebsd: {
+        label: "FreeBSD",
+        detect: /FreeBSD/i
     }
 };
 
 function detectOS() {
+    // Browser platform detection is best-effort. Users can always
+    // choose a different operating system manually.
     const platform =
         navigator.userAgentData?.platform ||
         navigator.platform ||
@@ -660,19 +671,27 @@ function detectOS() {
         if (os.detect.test(platform)) return key;
     }
 
-    return "windows";
+    return null;
 }
 
 function identifyOS(filename) {
     const name = filename.toLowerCase();
 
-    if (/windows|win32|win64|\.exe|\.msi/.test(name))
+    // Check specific operating systems before generic extensions.
+    // This prevents a FreeBSD asset from being mistaken for Windows.
+    if (/\bfreebsd\b/.test(name))
+        return "freebsd";
+
+    if (/\b(windows|win32|win64|win-x64|win-x86)\b/.test(name) ||
+        /\.(exe|msi)$/i.test(name))
         return "windows";
 
-    if (/linux|ubuntu|debian|fedora|\.appimage|\.deb|\.rpm/.test(name))
+    if (/\b(linux|ubuntu|debian|fedora|alpine)\b/.test(name) ||
+        /\.(appimage|deb|rpm)$/i.test(name))
         return "linux";
 
-    if (/macos|mac-os|darwin|osx|\.dmg|\.pkg/.test(name))
+    if (/\b(macos|mac-os|darwin|osx)\b/.test(name) ||
+        /\.(dmg|pkg)$/i.test(name))
         return "macos";
 
     return "generic";
@@ -681,19 +700,22 @@ function identifyOS(filename) {
 function identifyCategory(filename) {
     const name = filename.toLowerCase();
 
-    if (/sha256|sha512|checksum|checksums|\.sig$|\.asc$/.test(name))
+    // Checksums and signatures are never treated as installable builds.
+    if (/(sha256|sha512|sha1|checksum|checksums|\.sig$|\.asc$|\.minisig$)/i.test(name))
         return "other";
 
-    if (/arm64|aarch64|arm32|armv7|armhf|arm/.test(name))
-        return "arm";
-
-    if (/i386|i686|x86-32|32bit|32-bit|win32/.test(name))
+    // Architecture identifiers are checked before installer extensions.
+    // "386" is a common Go/Linux x86 32-bit architecture identifier.
+    if (/(^|[._-])(386|i386|i486|i586|i686|x86-32|32bit|32-bit)([._-]|$)/i.test(name))
         return "32bit";
 
-    if (/installer|setup|\.msi$|\.exe$|\.deb$|\.rpm$|\.pkg$/.test(name))
+    if (/(^|[._-])(armv7|armv6|armhf|armel|arm32|arm64|aarch64)([._-]|$)/i.test(name))
+        return "arm";
+
+    if (/(installer|setup|\.msi$|\.exe$|\.deb$|\.rpm$|\.pkg$)/i.test(name))
         return "installer";
 
-    if (/portable|\.zip$|\.tar\.gz$|\.tar\.xz$/.test(name))
+    if (/(portable|\.zip$|\.tar\.gz$|\.tar\.xz$|\.tgz$)/i.test(name))
         return "portable";
 
     return "other";
@@ -708,12 +730,15 @@ const categoryNames = {
 };
 
 function selectOS(os) {
+    if (!operatingSystems[os]) return;
+
     selectedOS = os;
 
     document.querySelectorAll(".os-card").forEach(card => {
-        card.classList.toggle(
-            "active",
-            card.dataset.os === os
+        card.classList.toggle("active", card.dataset.os === os);
+        card.setAttribute(
+            "aria-pressed",
+            card.dataset.os === os ? "true" : "false"
         );
     });
 
@@ -738,32 +763,34 @@ function renderDownloads() {
     };
 
     currentRelease.assets.forEach(asset => {
-        const os = identifyOS(asset.name);
+        const assetOS = identifyOS(asset.name);
         const category = identifyCategory(asset.name);
 
-        // Only show builds for this OS and
-        // generic files such as checksums.
-        if (os !== selectedOS && os !== "generic") return;
+        // Only show assets explicitly associated with the selected OS,
+        // plus global checksum/signature files in "Other".
+        if (category === "other" &&
+            /(sha256|sha512|sha1|checksum|checksums|\.sig$|\.asc$|\.minisig$)/i.test(asset.name)) {
+            groups.other.push(asset);
+            return;
+        }
+
+        if (assetOS !== selectedOS) return;
 
         groups[category].push(asset);
     });
 
     Object.entries(groups).forEach(([category, assets]) => {
+        // Hide empty categories instead of filling the page with
+        // five repetitive "No files available" messages.
+        if (assets.length === 0) return;
+
         const section = document.createElement("div");
         section.className = "download-category";
 
         const heading = document.createElement("div");
         heading.className = "category-title";
         heading.textContent = categoryNames[category];
-
         section.appendChild(heading);
-
-        if (assets.length === 0) {
-            const empty = document.createElement("div");
-            empty.className = "no-assets";
-            empty.textContent = "No files available.";
-            section.appendChild(empty);
-        }
 
         assets.forEach(asset => {
             const row = document.createElement("a");
@@ -795,6 +822,14 @@ function renderDownloads() {
 
         container.appendChild(section);
     });
+
+    if (container.children.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "no-assets";
+        empty.textContent =
+            "No downloadable files were found for this operating system in the latest release.";
+        container.appendChild(empty);
+    }
 }
 
 async function loadRelease() {
@@ -813,13 +848,11 @@ async function loadRelease() {
         document.getElementById("release-tag").textContent =
             currentRelease.prerelease ? "PRE-RELEASE" : "STABLE";
 
-        const detected = detectOS();
+        document.getElementById("version").textContent =
+            currentRelease.tag_name || "Latest";
 
-        const detectedLabel =
-            document.getElementById("detected-" + detected);
-
-        if (detectedLabel)
-            detectedLabel.textContent = "● DETECTED";
+        document.getElementById("notes").textContent =
+            currentRelease.body || "No release notes available.";
 
         document.querySelectorAll(".os-card").forEach(card => {
             card.addEventListener("click", () => {
@@ -827,13 +860,26 @@ async function loadRelease() {
             });
         });
 
-        selectOS(detected);
+        const detected = detectOS();
 
-        document.getElementById("version").textContent =
-            currentRelease.tag_name;
+        if (detected) {
+            const detectedLabel =
+                document.getElementById("detected-" + detected);
 
-        document.getElementById("notes").textContent =
-            currentRelease.body || "No release notes available.";
+            if (detectedLabel)
+                detectedLabel.textContent = "● DETECTED";
+
+            selectOS(detected);
+        } else {
+            document.getElementById("selected-os").textContent =
+                "Select an OS";
+
+            document.getElementById("release-date").textContent +=
+                " · Choose your OS manually.";
+
+            document.getElementById("download-groups").textContent =
+                "Select your operating system above.";
+        }
 
     } catch (error) {
         document.getElementById("version").textContent =
@@ -846,9 +892,6 @@ async function loadRelease() {
             "Unable to load downloads. Check the GitHub Releases page.";
     }
 }
-
-loadRelease();
-
 
 loadRelease();
 </script>
