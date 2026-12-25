@@ -15,10 +15,22 @@
     const win = document.createElement("div");
     win.className = "term";
     win.innerHTML = `
-        <div class="term-bar"><span>TASH — live demo (sample data)</span>
+        <div class="term-bar"><span>TASH demo</span>
+            <select aria-label="Demo version">
+                <option value="stable">Current Stable Release</option>
+                <option value="preview">Preview Release</option>
+            </select>
             <button type="button" aria-label="Enlarge terminal">□</button></div>
         <div class="term-screen"></div>`;
     hero.append(text, win);
+
+    // Switching reloads the page so only one copy of Tash runs
+    const preview = new URLSearchParams(location.search).get("demo") === "preview";
+    const picker = win.querySelector("select");
+    picker.value = preview ? "preview" : "stable";
+    picker.onchange = () => {
+        location.href = location.pathname + (picker.value === "preview" ? "?demo=preview" : "");
+    };
     const screen = win.querySelector(".term-screen");
 
     const css = document.createElement("link");
@@ -53,7 +65,7 @@
 
         // The real Tash UI, compiled to WebAssembly from the main repo
         await load("wasm_exec.js");
-        const response = await fetch("tash.wasm");
+        const response = await fetch(preview ? "tash-preview.wasm" : "tash.wasm");
         if (!response.ok) throw new Error(response.status);
         const go = new Go();
         const { instance } = await WebAssembly.instantiate(
