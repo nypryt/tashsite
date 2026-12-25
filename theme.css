@@ -43,3 +43,11 @@ h2::after { content: ""; display: block; width: 14px; height: 14px; margin-top: 
 
 @media (max-width: 900px) { .hero .container { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero, .ticker div { animation: none; } }
+
+/* terminal window */
+.term-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; background: var(--purple2); color: #fff; font-weight: 700; }
+.term-bar button, .term-keys button { font: inherit; cursor: pointer; border: 2px solid currentColor; background: none; color: inherit; padding: 1px 10px; }
+.term-screen { height: 320px; padding: 10px; overflow: hidden; }
+.term-keys { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; color: var(--purple); border-top: 2px solid var(--purple2); }
+.term.big { position: fixed; inset: 4vh 4vw; z-index: 50; display: flex; flex-direction: column; }
+.term.big .term-screen { flex: 1; height: auto; min-height: 0; }
