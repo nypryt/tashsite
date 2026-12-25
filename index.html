@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -22,11 +21,7 @@
     --green: #7ee0ae;
 }
 
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
     background: var(--bg);
@@ -35,22 +30,12 @@ body {
     line-height: 1.6;
 }
 
-a {
-    color: inherit;
-    text-decoration: none;
-}
+a { color: inherit; text-decoration: none; }
 
-.container {
-    width: min(1080px, 90%);
-    margin: auto;
-}
+.container { width: min(1080px, 90%); margin: auto; }
 
 /* Navigation */
-
-nav {
-    border-bottom: 1px solid var(--border);
-    background: #101014;
-}
+nav { border-bottom: 1px solid var(--border); background: #101014; }
 
 .nav-inner {
     min-height: 72px;
@@ -67,9 +52,7 @@ nav {
     letter-spacing: 2px;
 }
 
-
-/* OS SELECTOR */
-
+/* OS selector */
 .os-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -89,26 +72,10 @@ nav {
     font-family: inherit;
 }
 
-.os-card:hover {
-    border-color: var(--purple);
-    background: var(--panel2);
-}
-
-.os-card.active {
-    border-color: var(--purple2);
-    background: #211a31;
-}
-
-.os-card strong {
-    display: block;
-    font-size: 17px;
-    margin-bottom: 5px;
-}
-
-.os-card small {
-    color: var(--muted);
-    font-size: 11px;
-}
+.os-card:hover { border-color: var(--purple); background: var(--panel2); }
+.os-card.active { border-color: var(--purple2); background: #211a31; }
+.os-card strong { display: block; font-size: 17px; margin-bottom: 5px; }
+.os-card small { color: var(--muted); font-size: 11px; }
 
 .os-detected {
     display: block;
@@ -117,9 +84,7 @@ nav {
     margin-bottom: 9px;
 }
 
-.download-category {
-    margin-top: 25px;
-}
+.download-category { margin-top: 25px; }
 
 .category-title {
     font: 12px monospace;
@@ -137,12 +102,9 @@ nav {
     background: var(--panel2);
 }
 
-@media(max-width: 600px) {
-    .os-grid {
-        grid-template-columns: 1fr;
-    }
+@media (max-width: 600px) {
+    .os-grid { grid-template-columns: 1fr; }
 }
-    
 
 .nav-links {
     display: flex;
@@ -151,12 +113,9 @@ nav {
     font-size: 13px;
 }
 
-.nav-links a:hover {
-    color: var(--purple);
-}
+.nav-links a:hover { color: var(--purple); }
 
 /* Hero */
-
 .hero {
     padding: 100px 0 75px;
     border-bottom: 1px solid var(--border);
@@ -181,9 +140,7 @@ h1 {
     max-width: 750px;
 }
 
-h1 span {
-    color: var(--purple);
-}
+h1 span { color: var(--purple); }
 
 .hero-description {
     color: var(--muted);
@@ -192,11 +149,7 @@ h1 span {
     font-size: 16px;
 }
 
-.actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-}
+.actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
 .button {
     display: inline-flex;
@@ -216,26 +169,13 @@ h1 span {
     color: white;
 }
 
-.button:hover {
-    transform: translateY(-2px);
-    border-color: var(--purple);
-}
+.button:hover { transform: translateY(-2px); border-color: var(--purple); }
 
-.status {
-    margin-top: 28px;
-    color: var(--muted);
-    font: 11px monospace;
-}
-
-.status span {
-    color: var(--green);
-}
+.status { margin-top: 28px; color: var(--muted); font: 11px monospace; }
+.status span { color: var(--green); }
 
 /* Sections */
-
-section {
-    padding: 70px 0;
-}
+section { padding: 70px 0; }
 
 .section-label {
     color: var(--purple);
@@ -244,10 +184,7 @@ section {
     margin-bottom: 10px;
 }
 
-h2 {
-    font-size: 30px;
-    margin-bottom: 12px;
-}
+h2 { font-size: 30px; margin-bottom: 12px; }
 
 .section-description {
     color: var(--muted);
@@ -256,7 +193,6 @@ h2 {
 }
 
 /* Downloads */
-
 .download-panel {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -272,10 +208,7 @@ h2 {
     margin-bottom: 24px;
 }
 
-.version {
-    font: 700 28px monospace;
-    color: var(--purple);
-}
+.version { font: 700 28px monospace; color: var(--purple); }
 
 .tag {
     color: var(--green);
@@ -284,17 +217,8 @@ h2 {
     padding: 5px 9px;
 }
 
-.release-meta {
-    color: var(--muted);
-    font-size: 12px;
-    margin-top: 5px;
-}
-
-.asset-list {
-    display: grid;
-    gap: 10px;
-    margin-top: 20px;
-}
+.release-meta { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.asset-list { display: grid; gap: 10px; margin-top: 20px; }
 
 .asset {
     display: flex;
@@ -307,19 +231,9 @@ h2 {
     transition: .2s;
 }
 
-.asset:hover {
-    border-color: var(--purple);
-}
-
-.asset-name {
-    font: 13px monospace;
-    overflow-wrap: anywhere;
-}
-
-.asset-info {
-    color: var(--muted);
-    font-size: 11px;
-}
+.asset:hover { border-color: var(--purple); }
+.asset-name { font: 13px monospace; overflow-wrap: anywhere; }
+.asset-info { color: var(--muted); font-size: 11px; }
 
 .asset-download {
     color: var(--purple);
@@ -328,19 +242,10 @@ h2 {
     white-space: nowrap;
 }
 
-.loading {
-    color: var(--muted);
-    padding: 20px 0;
-    font: 13px monospace;
-}
+.loading { color: var(--muted); padding: 20px 0; font: 13px monospace; }
 
 /* Features */
-
-.features {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-}
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 
 .feature {
     background: var(--panel);
@@ -348,23 +253,11 @@ h2 {
     padding: 22px;
 }
 
-.feature-number {
-    color: var(--purple);
-    font: 12px monospace;
-}
-
-.feature h3 {
-    margin: 15px 0 8px;
-    font-size: 16px;
-}
-
-.feature p {
-    color: var(--muted);
-    font-size: 13px;
-}
+.feature-number { color: var(--purple); font: 12px monospace; }
+.feature h3 { margin: 15px 0 8px; font-size: 16px; }
+.feature p { color: var(--muted); font-size: 13px; }
 
 /* Release notes */
-
 .notes {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -378,7 +271,6 @@ h2 {
 }
 
 /* Footer */
-
 footer {
     border-top: 1px solid var(--border);
     padding: 30px 0;
@@ -394,32 +286,13 @@ footer {
 }
 
 /* Mobile */
-
 @media (max-width: 650px) {
-    .nav-links {
-        gap: 12px;
-        font-size: 11px;
-    }
-
-    .hero {
-        padding: 75px 0 55px;
-    }
-
-    .features {
-        grid-template-columns: 1fr;
-    }
-
-    .download-panel {
-        padding: 18px;
-    }
-
-    .asset {
-        align-items: flex-start;
-    }
-
-    .asset-download {
-        font-size: 11px;
-    }
+    .nav-links { gap: 12px; font-size: 11px; }
+    .hero { padding: 75px 0 55px; }
+    .features { grid-template-columns: 1fr; }
+    .download-panel { padding: 18px; }
+    .asset { align-items: flex-start; }
+    .asset-download { font-size: 11px; }
 }
 </style>
 </head>
@@ -428,10 +301,7 @@ footer {
 
 <nav>
 <div class="container nav-inner">
-    <a href="#" class="logo">
-        TASH
-    </a>
-
+    <a href="#" class="logo">TASH</a>
     <div class="nav-links">
         <a href="#downloads">Downloads</a>
         <a href="#features">Features</a>
@@ -442,42 +312,24 @@ footer {
 
 <header class="hero">
 <div class="container">
-
-    <div class="eyebrow">
-        NYPR STUDIOZ
-    </div>
-
-    <h1>
-        CONTROL YOUR
-        <span>ENVIRONMENT.</span>
-    </h1>
-
+    <div class="eyebrow">NYPR STUDIOZ</div>
+    <h1>CONTROL YOUR <span>ENVIRONMENT.</span></h1>
     <p class="hero-description">
         Tash is a terminal dashboard designed to bring
         your system management tools and monitoring
         capabilities together in one place.
     </p>
-
     <div class="actions">
-        <a href="#downloads" class="button primary">
-            DOWNLOAD TASH →
-        </a>
-
-        <a href="https://github.com/nypryt/Tash"
-           class="button">
-            VIEW SOURCE CODE
-        </a>
+        <a href="#downloads" class="button primary">DOWNLOAD TASH →</a>
+        <a href="https://github.com/nypryt/Tash" class="button">VIEW SOURCE CODE</a>
     </div>
-
     <div class="status">
         <span>●</span> RELEASE INFORMATION CONNECTED TO GITHUB
     </div>
-
 </div>
 </header>
 
 <main>
-
 
 <section id="downloads">
 <div class="container">
@@ -489,7 +341,6 @@ footer {
     </p>
 
     <div class="os-grid" id="os-grid">
-
         <button type="button" class="os-card" data-os="windows">
             <span class="os-detected" id="detected-windows"></span>
             <strong>Windows</strong>
@@ -499,7 +350,7 @@ footer {
         <button type="button" class="os-card" data-os="linux">
             <span class="os-detected" id="detected-linux"></span>
             <strong>Linux</strong>
-            <small>Linux distributions</small>
+            <small>Linux and FreeBSD</small>
         </button>
 
         <button type="button" class="os-card" data-os="macos">
@@ -507,109 +358,66 @@ footer {
             <strong>macOS</strong>
             <small>Apple computers</small>
         </button>
-
-        <button type="button" class="os-card" data-os="freebsd">
-            <span class="os-detected" id="detected-freebsd"></span>
-            <strong>FreeBSD</strong>
-            <small>FreeBSD systems</small>
-        </button>
-
     </div>
 
     <div class="download-panel" id="os-downloads">
 
         <div class="release-top">
             <div>
-                <div class="version" id="selected-os">
-                    Select an OS
-                </div>
+                <div class="version" id="selected-os">Select an OS</div>
                 <div class="release-meta" id="release-date">
                     Choose your operating system above.
                 </div>
             </div>
-
-            <div class="tag" id="release-tag">
-                LATEST RELEASE
-            </div>
+            <div class="tag" id="release-tag">LATEST RELEASE</div>
         </div>
 
         <div id="download-groups">
-            <div class="loading">
-                > SELECT YOUR OPERATING SYSTEM
-            </div>
+            <div class="loading">&gt; SELECT YOUR OPERATING SYSTEM</div>
         </div>
 
         <div style="margin-top:22px">
             <a class="button"
                href="https://github.com/nypryt/Tash/releases"
-               target="_blank" rel="noopener">
-                ALL RELEASES →
-            </a>
+               target="_blank" rel="noopener">ALL RELEASES →</a>
         </div>
 
     </div>
-
 </div>
 </section>
 
 <section id="features">
 <div class="container">
-
     <div class="section-label">02 / CAPABILITIES</div>
     <h2>Built for your workflow.</h2>
-
-    <p class="section-description">
-        A unified terminal experience.
-    </p>
+    <p class="section-description">A unified terminal experience.</p>
 
     <div class="features">
-
         <div class="feature">
             <div class="feature-number">MODULE / 01</div>
             <h3>System Monitoring</h3>
-            <p>
-                Access system information and
-                monitoring capabilities through
-                a terminal interface.
-            </p>
+            <p>Access system information and monitoring capabilities through a terminal interface.</p>
         </div>
-
         <div class="feature">
             <div class="feature-number">MODULE / 02</div>
             <h3>Service Management</h3>
-            <p>
-                Work with supported services and
-                integrations from one dashboard.
-            </p>
+            <p>Work with supported services and integrations from one dashboard.</p>
         </div>
-
         <div class="feature">
             <div class="feature-number">MODULE / 03</div>
             <h3>Terminal First</h3>
-            <p>
-                A focused interface designed
-                around terminal workflows.
-            </p>
+            <p>A focused interface designed around terminal workflows.</p>
         </div>
-
     </div>
 </div>
 </section>
 
 <section id="release-notes">
 <div class="container">
-
     <div class="section-label">03 / CHANGELOG</div>
     <h2>Release notes</h2>
-
-    <p class="section-description">
-        What's included in the latest release.
-    </p>
-
-    <div class="notes" id="notes">
-        Loading release notes...
-    </div>
-
+    <p class="section-description">What's included in the latest release.</p>
+    <div class="notes" id="notes">Loading release notes...</div>
 </div>
 </section>
 
@@ -617,51 +425,37 @@ footer {
 
 <footer>
 <div class="container footer-inner">
-    <div>
-        TASH © 2026 NYPR STUDIOZ
-    </div>
-
-    <div>
-        DEVELOPED BY NYPR
-    </div>
-
-    <div>
-        <a href="https://github.com/nypryt/Tash">
-            GITHUB ↗
-        </a>
-    </div>
+    <div>TASH © 2026 NYPR STUDIOZ</div>
+    <div>DEVELOPED BY NYPR</div>
+    <div><a href="https://github.com/nypryt/Tash">GITHUB ↗</a></div>
 </div>
 </footer>
 
 <script>
-const API =
-    "https://api.github.com/repos/nypryt/Tash/releases/latest";
+const API = "https://api.github.com/repos/nypryt/Tash/releases/latest";
 
 let currentRelease = null;
 let selectedOS = null;
 
 const operatingSystems = {
-    windows: {
-        label: "Windows",
-        detect: /Windows/i
-    },
-    linux: {
-        label: "Linux",
-        detect: /Linux|X11/i
-    },
-    macos: {
-        label: "macOS",
-        detect: /Macintosh|Mac OS/i
-    },
-    freebsd: {
-        label: "FreeBSD",
-        detect: /FreeBSD/i
-    }
+    windows: { label: "Windows", detect: /^Win|Windows/i },
+    linux:   { label: "Linux",   detect: /Linux|X11|FreeBSD/i },
+    macos:   { label: "macOS",   detect: /Mac/i }
 };
 
+const categoryNames = {
+    installer: "INSTALLER",
+    portable: "PORTABLE",
+    arm: "ARM BUILDS",
+    "32bit": "32-BIT BUILDS",
+    freebsd: "FREEBSD",
+    other: "OTHER"
+};
+
+const CHECKSUM = /(sha256|sha512|sha1|checksum|checksums|\.sig$|\.asc$|\.minisig$)/i;
+
 function detectOS() {
-    // Browser platform detection is best-effort. Users can always
-    // choose a different operating system manually.
+    // Best-effort. Users can always pick a different OS manually.
     const platform =
         navigator.userAgentData?.platform ||
         navigator.platform ||
@@ -670,46 +464,39 @@ function detectOS() {
     for (const [key, os] of Object.entries(operatingSystems)) {
         if (os.detect.test(platform)) return key;
     }
-
     return null;
 }
 
-function identifyOS(filename) {
-    const name = filename.toLowerCase();
+// Matches a whole word, treating . _ and - as separators
+function hasWord(name, words) {
+    return new RegExp(`(^|[._-])(${words})([._-]|$)`, "i").test(name);
+}
 
-    // Check specific operating systems before generic extensions.
-    // This prevents a FreeBSD asset from being mistaken for Windows.
-    if (/\bfreebsd\b/.test(name))
-        return "freebsd";
-
-    if (/\b(windows|win32|win64|win-x64|win-x86)\b/.test(name) ||
-        /\.(exe|msi)$/i.test(name))
-        return "windows";
-
-    if (/\b(linux|ubuntu|debian|fedora|alpine)\b/.test(name) ||
+function identifyOS(name) {
+    // FreeBSD is listed on the Linux tab
+    if (hasWord(name, "freebsd|linux|ubuntu|debian|fedora|alpine") ||
         /\.(appimage|deb|rpm)$/i.test(name))
         return "linux";
 
-    if (/\b(macos|mac-os|darwin|osx)\b/.test(name) ||
-        /\.(dmg|pkg)$/i.test(name))
+    if (hasWord(name, "windows|win32|win64") || /\.(exe|msi)$/i.test(name))
+        return "windows";
+
+    if (hasWord(name, "macos|darwin|osx") || /\.(dmg|pkg)$/i.test(name))
         return "macos";
 
     return "generic";
 }
 
-function identifyCategory(filename) {
-    const name = filename.toLowerCase();
+function identifyCategory(name) {
+    if (CHECKSUM.test(name)) return "other";
 
-    // Checksums and signatures are never treated as installable builds.
-    if (/(sha256|sha512|sha1|checksum|checksums|\.sig$|\.asc$|\.minisig$)/i.test(name))
-        return "other";
+    // All FreeBSD files get their own heading
+    if (hasWord(name, "freebsd")) return "freebsd";
 
-    // Architecture identifiers are checked before installer extensions.
-    // "386" is a common Go/Linux x86 32-bit architecture identifier.
-    if (/(^|[._-])(386|i386|i486|i586|i686|x86-32|32bit|32-bit)([._-]|$)/i.test(name))
+    if (hasWord(name, "386|i386|i486|i586|i686|x86-32|32bit|32-bit"))
         return "32bit";
 
-    if (/(^|[._-])(armv7|armv6|armhf|armel|arm32|arm64|aarch64)([._-]|$)/i.test(name))
+    if (hasWord(name, "armv7|armv6|armhf|armel|arm32|arm64|aarch64"))
         return "arm";
 
     if (/(installer|setup|\.msi$|\.exe$|\.deb$|\.rpm$|\.pkg$)/i.test(name))
@@ -721,25 +508,14 @@ function identifyCategory(filename) {
     return "other";
 }
 
-const categoryNames = {
-    installer: "INSTALLER",
-    portable: "PORTABLE",
-    arm: "ARM BUILDS",
-    "32bit": "32-BIT BUILDS",
-    other: "OTHER"
-};
-
 function selectOS(os) {
     if (!operatingSystems[os]) return;
-
     selectedOS = os;
 
     document.querySelectorAll(".os-card").forEach(card => {
-        card.classList.toggle("active", card.dataset.os === os);
-        card.setAttribute(
-            "aria-pressed",
-            card.dataset.os === os ? "true" : "false"
-        );
+        const active = card.dataset.os === os;
+        card.classList.toggle("active", active);
+        card.setAttribute("aria-pressed", String(active));
     });
 
     document.getElementById("selected-os").textContent =
@@ -749,39 +525,30 @@ function selectOS(os) {
 }
 
 function renderDownloads() {
+    if (!currentRelease) return;
+
     const container = document.getElementById("download-groups");
     container.replaceChildren();
-
-    if (!currentRelease) return;
 
     const groups = {
         installer: [],
         portable: [],
         arm: [],
         "32bit": [],
+        freebsd: [],
         other: []
     };
 
     currentRelease.assets.forEach(asset => {
-        const assetOS = identifyOS(asset.name);
-        const category = identifyCategory(asset.name);
-
-        // Only show assets explicitly associated with the selected OS,
-        // plus global checksum/signature files in "Other".
-        if (category === "other" &&
-            /(sha256|sha512|sha1|checksum|checksums|\.sig$|\.asc$|\.minisig$)/i.test(asset.name)) {
+        // Checksum files are shown for every OS
+        if (CHECKSUM.test(asset.name)) {
             groups.other.push(asset);
-            return;
+        } else if (identifyOS(asset.name) === selectedOS) {
+            groups[identifyCategory(asset.name)].push(asset);
         }
-
-        if (assetOS !== selectedOS) return;
-
-        groups[category].push(asset);
     });
 
     Object.entries(groups).forEach(([category, assets]) => {
-        // Hide empty categories instead of filling the page with
-        // five repetitive "No files available" messages.
         if (assets.length === 0) return;
 
         const section = document.createElement("div");
@@ -807,8 +574,7 @@ function renderDownloads() {
 
             const size = document.createElement("div");
             size.className = "asset-info";
-            size.textContent =
-                (asset.size / 1024 / 1024).toFixed(2) + " MB";
+            size.textContent = (asset.size / 1024 / 1024).toFixed(2) + " MB";
 
             info.append(name, size);
 
@@ -832,24 +598,7 @@ function renderDownloads() {
     }
 }
 
-// Register selector events immediately. They must work even if GitHub's API
-// is slow, rate-limited, or temporarily unavailable.
-document.querySelectorAll(".os-card").forEach(card => {
-    card.addEventListener("click", () => {
-        selectOS(card.dataset.os);
-    });
-});
-
-// Detect the current OS immediately and allow manual selection at any time.
-const detected = detectOS();
-if (detected) {
-    const detectedLabel = document.getElementById("detected-" + detected);
-    if (detectedLabel) detectedLabel.textContent = "● DETECTED";
-    selectOS(detected);
-}
-
 async function loadRelease() {
-    const versionElement = document.getElementById("selected-os");
     const dateElement = document.getElementById("release-date");
     const groupsElement = document.getElementById("download-groups");
     const notesElement = document.getElementById("notes");
@@ -874,28 +623,32 @@ async function loadRelease() {
         document.getElementById("release-tag").textContent =
             currentRelease.prerelease ? "PRE-RELEASE" : "STABLE";
 
-        // The page has #selected-os, not #version. Keep the selected OS label
-        // intact; the release tag already communicates release status.
         notesElement.textContent =
             currentRelease.body || "No release notes available.";
 
         if (selectedOS) {
             renderDownloads();
         } else {
-            groupsElement.textContent =
-                "Select your operating system above.";
+            groupsElement.textContent = "Select your operating system above.";
         }
     } catch (error) {
         dateElement.textContent = error.message;
         groupsElement.textContent =
             "Unable to load downloads. Check the GitHub Releases page.";
-
-        if (notesElement) {
-            notesElement.textContent =
-                "Release notes are unavailable right now.";
-        }
+        notesElement.textContent = "Release notes are unavailable right now.";
     }
 }
+
+document.querySelectorAll(".os-card").forEach(card => {
+    card.addEventListener("click", () => selectOS(card.dataset.os));
+});
+
+const detected = detectOS();
+if (detected) {
+    document.getElementById("detected-" + detected).textContent = "● DETECTED";
+    selectOS(detected);
+}
+
 loadRelease();
 </script>
 
