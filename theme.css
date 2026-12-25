@@ -13,6 +13,7 @@ section { scroll-margin-top: 75px; }
 h1 { font-size: clamp(42px, 5.6vw, 72px); letter-spacing: -1px; text-shadow: 5px 5px 0 #3b2b73; }
 h1 span { display: block; }
 
+
 /* chunky blocks */
 .button, .os-card, .feature, .download-panel, .notes, nav.wiki-sidebar, .term {
     border-width: 2px; box-shadow: 6px 6px 0 #2a2140; }
@@ -27,6 +28,11 @@ h2::after { content: ""; display: block; width: 14px; height: 14px; margin-top: 
     box-shadow: 20px 0 0 #6d49c9, 40px 0 0 #4a3587, 60px 0 0 #2a2140; }
 .feature h3 { font-size: 20px; }
 :focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.logo img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
 
 /* terminal preview */
 .term { background: #09090d; border: 2px solid var(--purple2); box-shadow: 12px 12px 0 #3b2b73; font: 12px/1.9 "JetBrains Mono", monospace; }
