@@ -263,12 +263,39 @@ h2 { font-size: 30px; margin-bottom: 12px; }
     border: 1px solid var(--border);
     padding: 24px;
     color: var(--muted);
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font: 13px/1.8 monospace;
+    font-size: 14px;
     max-height: 450px;
     overflow-y: auto;
 }
+
+.notes h1, .notes h2, .notes h3 {
+    color: var(--text);
+    max-width: none;
+    letter-spacing: 0;
+    line-height: 1.3;
+    margin: 18px 0 8px;
+}
+.notes h1 { font-size: 22px; }
+.notes h2 { font-size: 19px; }
+.notes h3 { font-size: 16px; }
+.notes p, .notes ul, .notes ol, .notes pre, .notes table { margin-bottom: 12px; }
+.notes ul, .notes ol { padding-left: 22px; }
+.notes a { color: var(--purple); text-decoration: underline; }
+.notes code { font-family: monospace; background: var(--panel2); padding: 2px 5px; }
+.notes pre { background: var(--panel2); padding: 12px; overflow-x: auto; }
+.notes img { max-width: 100%; }
+.notes table { display: block; overflow-x: auto; border-collapse: collapse; }
+.notes th, .notes td { border: 1px solid var(--border); padding: 6px 10px; }
+
+/* Wiki */
+.wiki-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; align-items: start; }
+nav.wiki-sidebar { background: var(--panel); border: 1px solid var(--border); padding: 20px; font-size: 13px; }
+.wiki-sidebar ul { list-style: none; margin: 4px 0 14px; }
+.wiki-sidebar a { display: block; padding: 3px 0; color: var(--muted); }
+.wiki-sidebar a:hover, .wiki-sidebar a.active { color: var(--purple); }
+.notes.wiki-page { max-height: 700px; }
+@media (max-width: 650px) { .wiki-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Footer */
 footer {
@@ -305,6 +332,7 @@ footer {
     <div class="nav-links">
         <a href="#downloads">Downloads</a>
         <a href="#features">Features</a>
+        <a href="#wiki">Wiki</a>
         <a href="https://github.com/nypryt/Tash">GitHub</a>
     </div>
 </div>
@@ -414,9 +442,21 @@ footer {
 </div>
 </section>
 
+<section id="wiki">
+<div class="container">
+    <div class="section-label">03 / MANUAL</div>
+    <h2>Wiki</h2>
+    <p class="section-description">Setup guides and how everything works.</p>
+    <div class="wiki-layout">
+        <nav class="wiki-sidebar" id="wiki-sidebar" aria-label="Wiki pages">Loading...</nav>
+        <div class="notes wiki-page" id="wiki-page">Loading...</div>
+    </div>
+</div>
+</section>
+
 <section id="release-notes">
 <div class="container">
-    <div class="section-label">03 / CHANGELOG</div>
+    <div class="section-label">04 / CHANGELOG</div>
     <h2>Release notes</h2>
     <p class="section-description">What's included in the latest release.</p>
     <div class="notes" id="notes">Loading release notes...</div>
@@ -432,6 +472,9 @@ footer {
     <div><a href="https://github.com/nypryt/Tash">GITHUB ↗</a></div>
 </div>
 </footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
 
 <script>
 const API = "https://api.github.com/repos/nypryt/Tash/releases/latest";
@@ -668,7 +711,10 @@ async function loadRelease() {
     const notesElement = document.getElementById("notes");
 
     try {
-        const response = await fetch(API);
+        // "full" also returns the notes as formatted HTML in body_html
+        const response = await fetch(API, {
+            headers: { Accept: "application/vnd.github.full+json" }
+        });
 
         if (!response.ok) {
             throw new Error(
@@ -689,8 +735,13 @@ async function loadRelease() {
         document.getElementById("release-tag").textContent =
             currentRelease.prerelease ? "PRE-RELEASE" : "STABLE";
 
-        notesElement.textContent =
-            currentRelease.body || "No release notes available.";
+        if (currentRelease.body_html) {
+            // Rendered and sanitised by GitHub
+            notesElement.innerHTML = currentRelease.body_html;
+        } else {
+            notesElement.textContent =
+                currentRelease.body || "No release notes available.";
+        }
 
         if (selectedOS) {
             renderDownloads();
@@ -716,6 +767,76 @@ if (detected) {
 }
 
 loadRelease();
+
+// Wiki: loaded from the GitHub wiki, so edits there show up here
+const WIKI_RAW = "https://raw.githubusercontent.com/wiki/nypryt/Tash/";
+const WIKI_WEB = "https://github.com/nypryt/Tash/wiki/";
+let wikiRequest = 0;
+
+async function renderMarkdown(page, element) {
+    const response = await fetch(WIKI_RAW + encodeURIComponent(page) + ".md");
+    if (!response.ok) throw new Error(response.status);
+
+    // Turn [[Page]] and [[Label|Page]] into normal links
+    const text = (await response.text()).replace(
+        /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
+        (match, label, target) =>
+            `[${label}](${(target || label).trim().replace(/ /g, "-")})`);
+
+    return () => {
+        element.innerHTML = DOMPurify.sanitize(marked.parse(text));
+    };
+}
+
+async function showWikiPage(page) {
+    const element = document.getElementById("wiki-page");
+    const request = ++wikiRequest;
+    let show;
+
+    try {
+        show = await renderMarkdown(page, element);
+    } catch {
+        show = () => {
+            element.textContent =
+                "This page couldn’t be loaded. Try the wiki on GitHub.";
+        };
+    }
+
+    if (request !== wikiRequest) return; // a newer click won
+    show();
+    element.scrollTop = 0;
+
+    document.querySelectorAll("#wiki-sidebar a").forEach(link => {
+        link.classList.toggle("active", link.getAttribute("href") === page);
+    });
+}
+
+// Open wiki links in place instead of leaving the site
+document.querySelector(".wiki-layout").addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (!link) return;
+
+    const page = link.getAttribute("href").replace(WIKI_WEB, "").split("#")[0];
+
+    if (/^[\w-]+$/.test(page)) {
+        event.preventDefault();
+        showWikiPage(page);
+    }
+});
+
+async function loadWiki() {
+    const sidebar = document.getElementById("wiki-sidebar");
+
+    try {
+        (await renderMarkdown("_Sidebar", sidebar))();
+    } catch {
+        sidebar.innerHTML = '<a href="Home">Home</a>';
+    }
+
+    showWikiPage("Home");
+}
+
+loadWiki();
 </script>
 
 </body>
