@@ -320,9 +320,11 @@ footer {
         capabilities together in one place.
     </p>
     <div class="actions">
-        <a href="#downloads" class="button primary">DOWNLOAD TASH →</a>
+        <a href="#downloads" class="button primary" id="hero-download">DOWNLOAD TASH →</a>
+        <a href="#downloads" class="button">ALL BUILDS</a>
         <a href="https://github.com/nypryt/Tash" class="button">VIEW SOURCE CODE</a>
     </div>
+    <div class="status" id="your-build"></div>
     <div class="status">
         <span>●</span> RELEASE INFORMATION CONNECTED TO GITHUB
     </div>
@@ -446,7 +448,7 @@ const operatingSystems = {
 const categoryNames = {
     installer: "INSTALLER",
     portable: "PORTABLE",
-    arm: "ARM BUILDS",
+    arm: "ARM64 BUILDS",
     "32bit": "32-BIT BUILDS",
     freebsd: "FREEBSD",
     other: "OTHER"
@@ -493,10 +495,10 @@ function identifyCategory(name) {
     // All FreeBSD files get their own heading
     if (hasWord(name, "freebsd")) return "freebsd";
 
-    if (hasWord(name, "386|i386|i486|i586|i686|x86-32|32bit|32-bit"))
+    if (hasWord(name, "386|i386|i486|i586|i686|x86-32|32bit|32-bit|armv7|armv6|armhf|armel|arm32"))
         return "32bit";
 
-    if (hasWord(name, "armv7|armv6|armhf|armel|arm32|arm64|aarch64"))
+    if (hasWord(name, "arm64|aarch64"))
         return "arm";
 
     // Plain binaries such as tash_linux_amd64 or tash_windows_amd64.exe
@@ -602,6 +604,64 @@ function renderDownloads() {
     }
 }
 
+// Returns { os, arch } using release file naming, or null if unsure
+async function detectBuild() {
+    const ua = navigator.userAgent;
+
+    // Phones and tablets have no Tash build here
+    if (/Android|iPhone|iPad|iPod/i.test(ua) ||
+        (/Mac/i.test(ua) && navigator.maxTouchPoints > 1))
+        return null;
+
+    const os =
+        /FreeBSD/i.test(ua) ? "freebsd" :
+        /Windows/i.test(ua) ? "windows" :
+        /Mac/i.test(ua) ? "darwin" :
+        /Linux/i.test(ua) ? "linux" : null;
+    if (!os) return null;
+
+    let arch = null;
+    try {
+        // Chrome, Edge and other Chromium browsers
+        const hints = await navigator.userAgentData
+            ?.getHighEntropyValues(["architecture", "bitness"]);
+        if (hints?.architecture === "arm")
+            arch = hints.bitness === "64" ? "arm64" : "armv7";
+        else if (hints?.architecture === "x86")
+            arch = hints.bitness === "64" ? "amd64" : "386";
+    } catch {
+        // Fall back to the user agent below
+    }
+
+    // Macs can report "Intel" on Apple Silicon, so never guess from it
+    if (!arch && os !== "darwin") {
+        const text = ua + " " + navigator.platform;
+        if (/aarch64|arm64/i.test(text)) arch = "arm64";
+        else if (/armv[78]/i.test(text)) arch = "armv7";
+        else if (/x86_64|x64|amd64|Win64|WOW64/i.test(text)) arch = "amd64";
+        else if (/i[3-6]86/i.test(text)) arch = "386";
+    }
+
+    return arch ? { os, arch } : null;
+}
+
+async function updateHeroDownload() {
+    const build = await detectBuild();
+    const label = document.getElementById("your-build");
+    const asset = build && currentRelease.assets.find(a =>
+        new RegExp(`_${build.os}_${build.arch}_(installer|setup\\.exe)$`)
+            .test(a.name));
+
+    if (!asset) {
+        label.textContent =
+            "We couldn’t match a build to your system. Choose one under All builds.";
+        return;
+    }
+
+    document.getElementById("hero-download").href = asset.browser_download_url;
+    label.textContent = "Your build: " + asset.name;
+}
+
 async function loadRelease() {
     const dateElement = document.getElementById("release-date");
     const groupsElement = document.getElementById("download-groups");
@@ -623,6 +683,8 @@ async function loadRelease() {
         dateElement.textContent =
             "Published: " +
             new Date(currentRelease.published_at).toLocaleDateString();
+
+        updateHeroDownload();
 
         document.getElementById("release-tag").textContent =
             currentRelease.prerelease ? "PRE-RELEASE" : "STABLE";
