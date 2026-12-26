@@ -32,6 +32,7 @@ a {
 a.primary { background: #8b5cf6; }
 a:hover, a:focus-visible { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 #a78bfa; }
 </style>
+<script src="/windows.js"></script>
 </head>
 <body>
 <main>
@@ -103,6 +104,7 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
             : `Packets collected: ${snake.length - 3}` + (level ? ` · HARD ${level}` : "");
     }
     function step() {
+        if (egg.classList.contains("min")) return; // paused
         dir = next;
         const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
         if (head.some(v => v < 0 || v > 16) || walls.some(wall => same(wall, head)) || snake.some(part => same(part, head))) {
@@ -151,7 +153,7 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
 
     document.addEventListener("keydown", event => {
         const key = event.key.toLowerCase();
-        if (egg.open) {
+        if (egg.open && !egg.classList.contains("min")) {
             if (armed && key.length === 1 && "40".includes(key)) enter(key);
             if (dirs[key]) { event.preventDefault(); turn(dirs[key]); }
             if (key === "enter" && over) { event.preventDefault(); start(); }
