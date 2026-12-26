@@ -256,6 +256,13 @@
         screen.textContent = "";
         const term = new window.Terminal({ cols: 80, rows: 24, fontSize: Math.max(8, Math.min(14, Math.floor(innerWidth / 52))) });
         term.open(screen);
+        // Fill the window when it goes full screen
+        new ResizeObserver(() => {
+            const size = term.options.fontSize;
+            if (screen.clientHeight) term.resize(
+                Math.max(20, Math.floor((screen.clientWidth - 16) / (size * 0.61))),
+                Math.max(5, Math.floor((screen.clientHeight - 16) / (size * 1.2))));
+        }).observe(screen);
 
         const files = { "/": null, "/home": null, "/home/guest": null, "/home/guest/readme.txt": "Welcome! Try: tash --demo" };
         let cwd = "/home/guest", line = "", frame = null;
@@ -398,7 +405,7 @@
         return found;
     }
 
-    const busy = () => document.querySelector("dialog[open]");
+    const busy = () => document.querySelector("dialog[open]:not(.min)");
 
     document.addEventListener("keydown", event => {
         if (busy() || event.ctrlKey || event.metaKey ||
