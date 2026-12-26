@@ -64,6 +64,7 @@
         box.querySelector("pre").textContent = text;
         box.querySelector("header button").onclick = () => box.close();
         box.addEventListener("close", () => box.remove());
+        box.dataset.restore = JSON.stringify({ kind: "text", title, text });
         choices.forEach(([label, run]) => {
             const button = document.createElement("button");
             button.type = "button";
@@ -115,7 +116,8 @@
 
     function snake() {
         open("TASH — you found it", "");
-        const box = document.querySelector("dialog.secret:last-of-type");
+        const box = [...document.querySelectorAll("dialog.secret")].pop();
+        box.dataset.restore = '{"kind":"snake"}';
         const frame = document.createElement("iframe");
         frame.src = base + "404.html?snake";
         frame.title = "Snake";
@@ -201,6 +203,8 @@
 
     async function versions() {
         const out = open("TASH — versions", "Loading...");
+        const win = out.closest("dialog");
+        win.dataset.restore = '{"kind":"versions"}';
         const num = r => r.tag_name.match(/\d+(\.\d+)*/)?.[0] || "0";
         const get = async repo => {
             const response = await fetch(`https://api.github.com/repos/nypryt/${repo}/releases?per_page=100`);
@@ -229,13 +233,15 @@
     const base = new URL(".", document.currentScript.src).href;
     const xterm = "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/";
 
-    async function shell() {
+    async function shell(saved) {
         const box = document.createElement("dialog");
         box.className = "secret";
         box.style.width = "min(760px, 96vw)";
         box.innerHTML = '<header><span>TASH shell (pretend)</span><button type="button" aria-label="Close">X</button></header><div style="height:420px;padding:8px">Loading...</div>';
         const screen = box.lastElementChild;
         box.querySelector("button").onclick = () => box.close();
+        box.dataset.restore = '{"kind":"shell"}';
+        box.tashState = () => saved; // until the terminal has loaded
         document.body.append(box);
         box.showModal();
 
@@ -267,7 +273,14 @@
         const files = { "/": null, "/home": null, "/home/guest": null, "/home/guest/readme.txt": "Welcome! Try: tash --demo" };
         let cwd = "/home/guest", line = "", frame = null;
         const history = [];
-        let at = 0;
+        if (saved) {
+            Object.keys(files).forEach(key => delete files[key]);
+            Object.assign(files, saved.files);
+            cwd = saved.cwd;
+            history.push(...saved.history);
+        }
+        box.tashState = () => ({ files, cwd, history });
+        let at = history.length;
         const say = text => term.write(text.replace(/\n/g, "\r\n") + "\r\n");
         const prompt = () => term.write(`\x1b[35mguest@tash\x1b[0m:${cwd}$ `);
         const path = name => {
@@ -379,12 +392,15 @@
         say("Type help. In the demo, press q to come back.");
         if (late()) say(sleepy());
         prompt();
-        term.focus();
+        if (!saved) term.focus();
     }
 
-    const picker = () => open("KONAMI UNLOCKED", "Choose a theme:",
+    function picker() {
+        const out = open("KONAMI UNLOCKED", "Choose a theme:",
         [...Object.keys(themes).map(n => [n.toUpperCase(), () => apply(n)]),
          ["DEFAULT", () => apply(null)]]);
+        out.closest("dialog").dataset.restore = '{"kind":"picker"}';
+    }
 
     const konami = "arrowup,arrowup,arrowdown,arrowdown,arrowleft,arrowright,arrowleft,arrowright,b,a";
     let typed = "", recent = [];
@@ -428,6 +444,16 @@
         [...event.target.value].forEach(char);
         if (event.target.id === "secret-code") event.target.value = "";
     }, true);
+
+    // How to rebuild each window on the next page
+    const last = () => [...document.querySelectorAll("dialog.secret")].pop();
+    Object.assign(window.tashRestore || {}, {
+        text: data => (open(data.title, data.text), last()),
+        versions: () => (versions(), last()),
+        picker: () => (picker(), last()),
+        snake: () => (snake(), last()),
+        shell: (data, state) => (shell(state), last())
+    });
 
     const footer = document.querySelector("footer .footer-inner > div");
     if (footer) {
