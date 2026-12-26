@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 · Tash</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    background: #0c0b12 linear-gradient(#a78bfa14 2px, transparent 2px) 0 0 / 38px 38px;
+    color: #eeeef5; font: 14px/1.8 "JetBrains Mono", monospace; text-align: center;
+}
+main { width: min(600px, 100%); }
+h1 {
+    font: 700 clamp(100px, 30vw, 200px)/1 "Chakra Petch", sans-serif;
+    color: #a78bfa; text-shadow: 8px 8px 0 #3b2b73;
+}
+h1:hover { animation: glitch .25s steps(2) infinite; }
+@keyframes glitch {
+    25% { transform: translate(-5px, 3px); text-shadow: 8px 0 #7ee0ae; }
+    75% { transform: translate(5px, -3px); text-shadow: -8px 0 #8b5cf6; }
+}
+.term {
+    margin: 24px 0 32px; text-align: left; background: #09090d;
+    border: 2px solid #8b5cf6; box-shadow: 10px 10px 0 #3b2b73;
+}
+.bar { background: #8b5cf6; padding: 6px 14px; font-weight: 700; }
+pre { padding: 18px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; min-height: 150px; }
+pre::after { content: "█"; color: #a78bfa; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+a {
+    display: inline-block; margin: 6px; padding: 12px 22px; color: #fff; text-decoration: none;
+    font: 700 14px "Chakra Petch", sans-serif; background: #18181f;
+    border: 2px solid #8b5cf6; box-shadow: 6px 6px 0 #2a2140;
+}
+a.primary { background: #8b5cf6; }
+a:hover, a:focus-visible { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 #a78bfa; }
+@media (prefers-reduced-motion: reduce) { h1:hover, pre::after { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+    <h1>404</h1>
+    <div class="term">
+        <div class="bar">TASH — page not found</div>
+        <pre id="out"></pre>
+    </div>
+    <a class="primary" href="/tashsite/">← BACK HOME</a>
+    <a href="/tashsite/#downloads">DOWNLOADS</a>
+    <a href="/tashsite/#wiki">WIKI</a>
+</main>
+<script>
+const out = document.getElementById("out");
+const text = `$ tash open ${location.pathname}
+> searching all nodes...
+> ✗ error: page not found
+> it may have moved, or never existed
+$ cd /home `;
+
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    out.textContent = text;
+} else {
+    let i = 0;
+    const timer = setInterval(() => {
+        out.textContent = text.slice(0, ++i);
+        if (i >= text.length) clearInterval(timer);
+    }, 30);
+}
+</script>
+</body>
+</html>
