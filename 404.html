@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 · Tash</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    background: #0c0b12 linear-gradient(#a78bfa14 2px, transparent 2px) 0 0 / 38px 38px;
+    color: #eeeef5; font: 14px/1.8 "JetBrains Mono", monospace; text-align: center;
+}
+main { width: min(600px, 100%); }
+h1 {
+    font: 700 clamp(100px, 30vw, 200px)/1 "Chakra Petch", sans-serif;
+    color: #a78bfa; text-shadow: 8px 8px 0 #3b2b73;
+}
+.term {
+    margin: 24px 0 32px; text-align: left; background: #09090d;
+    border: 2px solid #8b5cf6; box-shadow: 10px 10px 0 #3b2b73;
+}
+.bar { background: #8b5cf6; padding: 6px 14px; font-weight: 700; }
+pre { padding: 18px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; min-height: 150px; }
+pre::after { content: "█"; color: #a78bfa; }
+a {
+    display: inline-block; margin: 6px; padding: 12px 22px; color: #fff; text-decoration: none;
+    font: 700 14px "Chakra Petch", sans-serif; background: #18181f;
+    border: 2px solid #8b5cf6; box-shadow: 6px 6px 0 #2a2140;
+}
+a.primary { background: #8b5cf6; }
+a:hover, a:focus-visible { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 #a78bfa; }
+</style>
+<script src="/windows.js"></script>
+</head>
+<body>
+<main>
+    <h1>404</h1>
+    <div class="term">
+        <div class="bar">TASH — page not found</div>
+        <pre id="out"></pre>
+    </div>
+    <a class="primary" href="/">← BACK HOME</a>
+    <a href="/#downloads">DOWNLOADS</a>
+    <a href="/#wiki">WIKI</a>
+</main>
+<script>
+const out = document.getElementById("out");
+const text = `$ tash open ${location.pathname}
+> searching all nodes...
+> ✗ error: page not found
+> it may have moved, or never existed
+$ cd /home `;
+
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    out.textContent = text;
+} else {
+    let i = 0;
+    const timer = setInterval(() => {
+        out.textContent = text.slice(0, ++i);
+        if (i >= text.length) clearInterval(timer);
+    }, 30);
+}
+</script>
+<dialog id="egg" data-restore='{"kind":"snake"}'>
+    <div class="bar">TASH — snake.exe <button type="button" aria-label="Close">X</button></div>
+    <p id="score"></p>
+    <canvas width="340" height="340"></canvas>
+    <p>Arrows, WASD or swipe</p>
+</dialog>
+<input id="code" autocapitalize="off" aria-label="Secret code" autocomplete="off">
+<style>
+#egg { margin: auto; width: min(380px, 94vw); padding: 0; background: #09090d; color: #eeeef5; border: 2px solid #8b5cf6; box-shadow: 10px 10px 0 #3b2b73; text-align: center; }
+#egg::backdrop { background: #000c; }
+#egg .bar { display: flex; justify-content: space-between; color: #fff; }
+#egg button { font: inherit; color: #fff; background: none; border: 2px solid #fff; padding: 0 10px; cursor: pointer; }
+#egg canvas { width: calc(100% - 32px); border: 2px solid #30303c; touch-action: none; }
+#code { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
+</style>
+<script>
+(() => {
+    const egg = document.getElementById("egg");
+    const code = document.getElementById("code");
+    const ctx = egg.querySelector("canvas").getContext("2d");
+    const score = document.getElementById("score");
+    const dirs = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1],
+                   arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
+    let level = 0, armed = false, walls = [], typed = "", snake, dir, next, food, timer, over;
+
+    const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+    function place() {
+        do food = [Math.random() * 17 | 0, Math.random() * 17 | 0];
+        while ([...snake, ...walls].some(part => same(part, food)));
+    }
+    function draw() {
+        ctx.clearRect(0, 0, 340, 340);
+        const block = ([x, y], color) => { ctx.fillStyle = color; ctx.fillRect(x * 20 + 1, y * 20 + 1, 18, 18); };
+        snake.forEach((part, i) => block(part, i ? "#8b5cf6" : "#c4b5fd"));
+        walls.forEach(wall => block(wall, "#f87171"));
+        block(food, "#7ee0ae");
+        score.textContent = over
+            ? `Game over: ${snake.length - 3}. Press Enter or tap to retry.`
+            : `Packets collected: ${snake.length - 3}` + (level ? ` · HARD ${level}` : "");
+    }
+    function step() {
+        if (egg.classList.contains("min")) return; // paused
+        dir = next;
+        const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
+        if (head.some(v => v < 0 || v > 16) || walls.some(wall => same(wall, head)) || snake.some(part => same(part, head))) {
+            over = true;
+            clearInterval(timer);
+        } else {
+            snake.unshift(head);
+            same(head, food) ? place() : snake.pop();
+        }
+        draw();
+    }
+    function start() {
+        snake = [[8, 8], [7, 8], [6, 8]];
+        dir = next = [1, 0];
+        over = false;
+        walls = [];
+        // Keep walls away from the starting row
+        while (walls.length < level * 6) {
+            const wall = [Math.random() * 17 | 0, Math.random() * 17 | 0];
+            if (Math.abs(wall[1] - 8) > 1) walls.push(wall);
+        }
+        place();
+        clearInterval(timer);
+        timer = setInterval(step, Math.max(60, 130 - level * 25));
+        draw();
+    }
+    const turn = to => { if (to[0] !== -dir[0] || to[1] !== -dir[1]) next = to; };
+    function enter(char) {
+        typed = (typed + char).slice(-3);
+        if (egg.open && armed && typed === "404") {
+            typed = "";
+            armed = false;
+            code.blur();
+            level = Math.min(level + 1, 3);
+            start();
+            return;
+        }
+        if (typed === "404" && !egg.open) {
+            typed = "";
+            code.blur();
+            egg.showModal();
+            egg.append(code); // the page behind a modal can’t take focus
+            start();
+        }
+    }
+
+    document.addEventListener("keydown", event => {
+        const key = event.key.toLowerCase();
+        if (egg.open && !egg.classList.contains("min")) {
+            if (armed && key.length === 1 && "40".includes(key)) enter(key);
+            if (dirs[key]) { event.preventDefault(); turn(dirs[key]); }
+            if (key === "enter" && over) { event.preventDefault(); start(); }
+        } else if (event.target !== code && key.length === 1) {
+            enter(key);
+        }
+    });
+    // Phones: tap the big 404, then type it
+    document.querySelector("h1").onclick = () => code.focus();
+    code.oninput = () => { [...code.value].forEach(enter); code.value = ""; };
+
+    let touch;
+    const canvas = ctx.canvas;
+    canvas.onpointerdown = e => { touch = [e.clientX, e.clientY]; };
+    canvas.onpointerup = e => {
+        if (over) return start();
+        const x = e.clientX - touch[0], y = e.clientY - touch[1];
+        if (Math.max(Math.abs(x), Math.abs(y)) > 20)
+            turn(Math.abs(x) > Math.abs(y) ? [Math.sign(x), 0] : [0, Math.sign(y)]);
+    };
+    // Press the title bar, then type 404, to make it harder
+    egg.querySelector(".bar").onclick = event => {
+        if (event.target.closest("button")) return;
+        armed = true;
+        typed = "";
+        code.focus();
+        score.textContent = "Type 404 again...";
+    };
+    // Opened from the logo easter egg
+    if (location.search === "?snake") {
+        document.querySelector("main").hidden = true;
+        egg.showModal();
+        egg.append(code);
+        egg.querySelector(".bar button").hidden = true;
+        egg.addEventListener("cancel", event => event.preventDefault());
+        start();
+    }
+
+    egg.querySelector("button").onclick = () => egg.close();
+    egg.addEventListener("close", () => {
+        clearInterval(timer);
+        document.body.append(code);
+        armed = false;
+        level = 0;
+    });
+})();
+</script>
+<script src="/popup.js"></script>
+<script src="/secrets.js"></script>
+</body>
+</html>

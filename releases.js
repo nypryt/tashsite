@@ -117,17 +117,6 @@
         // The top button always uses the stable release
         currentRelease = channels?.stable[0] || null;
         if (currentRelease) updateHeroDownload();
-        // NEW badge for 2 days after a release or preview is published
-        bar.querySelectorAll("button").forEach(button => {
-            const release = ["stable", "preview"].includes(button.dataset.channel) &&
-                channels?.[button.dataset.channel][0];
-            if (release && Date.now() - new Date(release.published_at) < 2 * 86400000) {
-                const badge = document.createElement("span");
-                badge.textContent = "NEW";
-                badge.style.cssText = "margin-left:8px;padding:0 6px;background:#7ee0ae;color:#000;font:700 10px/16px monospace";
-                button.append(badge);
-            }
-        });
         choose(channel);
     }
 

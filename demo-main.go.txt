@@ -1,0 +1,90 @@
+//go:build js
+
+// Runs the real Tash UI in demo mode inside a browser terminal.
+package main
+
+import (
+	"strings"
+	"syscall/js"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
+
+	"tash.dev/tash/internal/config"
+	"tash.dev/tash/internal/ui"
+)
+
+var keys = map[string]tea.KeyType{
+	"\r": tea.KeyEnter, "\t": tea.KeyTab, "\x1b[Z": tea.KeyShiftTab,
+	"\x1b[A": tea.KeyUp, "\x1b[B": tea.KeyDown, "\x1b[C": tea.KeyRight, "\x1b[D": tea.KeyLeft,
+	"\x7f": tea.KeyBackspace, "\x1b": tea.KeyEsc, "\x03": tea.KeyCtrlC, " ": tea.KeySpace,
+}
+
+func main() {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	msgs := make(chan tea.Msg, 256)
+	var app tea.Model
+	var run func(tea.Cmd)
+	run = func(cmd tea.Cmd) {
+		if cmd == nil {
+			return
+		}
+		go func() {
+			switch m := cmd().(type) {
+			case nil:
+			case tea.BatchMsg:
+				for _, c := range m {
+					run(c)
+				}
+			default:
+				msgs <- m
+			}
+		}()
+	}
+	width, height := 80, 24
+	update := func(m tea.Msg) {
+		var cmd tea.Cmd
+		app, cmd = app.Update(m)
+		run(cmd)
+	}
+	start := func() {
+		app = ui.NewApp(config.Default(), "", true)
+		run(app.Init())
+		update(tea.WindowSizeMsg{Width: width, Height: height})
+	}
+
+	js.Global().Set("tashKey", js.FuncOf(func(_ js.Value, a []js.Value) any {
+		s := a[0].String()
+		if t, ok := keys[s]; ok {
+			k := tea.KeyMsg{Type: t}
+			if t == tea.KeySpace {
+				k.Runes = []rune(" ")
+			}
+			msgs <- k
+		} else if !strings.HasPrefix(s, "\x1b") {
+			for _, r := range s {
+				msgs <- tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}}
+			}
+		}
+		return nil
+	}))
+	js.Global().Set("tashResize", js.FuncOf(func(_ js.Value, a []js.Value) any {
+		msgs <- tea.WindowSizeMsg{Width: a[0].Int(), Height: a[1].Int()}
+		return nil
+	}))
+
+	start()
+	for {
+		js.Global().Call("tashDraw", app.View())
+		switch m := (<-msgs).(type) {
+		case tea.QuitMsg:
+			start() // "q" restarts the demo
+		case tea.WindowSizeMsg:
+			width, height = m.Width, m.Height
+			update(m)
+		default:
+			update(m)
+		}
+	}
+}
