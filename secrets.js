@@ -83,6 +83,67 @@
      ██║   ██║  ██║███████║██║  ██║
      ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝`;
 
+    function neofetch() {
+        const ua = navigator.userAgent;
+        const pick = list => list.find(([, test]) => test.test(ua))?.[0] || "Unknown";
+        const os = pick([["Android", /Android/], ["iOS", /iPhone|iPad|iPod/], ["Windows", /Windows/],
+            ["macOS", /Mac/], ["FreeBSD", /FreeBSD/], ["Linux", /Linux/]]);
+        const browser = pick([["Edge", /Edg/], ["Opera", /OPR/], ["Firefox", /Firefox|FxiOS/],
+            ["Chrome", /Chrome|CriOS/], ["Safari", /Safari/]]);
+        return `${logo}
+
+  OS       ${os}
+  Browser  ${browser}
+  Screen   ${screen.width}x${screen.height}
+  Window   ${innerWidth}x${innerHeight}
+  Time     ${new Date().toLocaleTimeString()}
+  Theme    ${root.dataset.secret || "default"}`;
+    }
+
+    const coffee = `      ( (
+       ) )
+    ........
+    |      |]
+    \\      /
+     '----'
+
+  418: I'm a teapot`;
+
+    // Uses the visitor's own clock: 11 PM to 5 AM
+    const late = () => new Date().getHours() >= 23 || new Date().getHours() < 5;
+    const sleepy = () => `It's ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Go to sleep.`;
+
+    function snake() {
+        open("TASH — you found it", "");
+        const box = document.querySelector("dialog.secret:last-of-type");
+        const frame = document.createElement("iframe");
+        frame.src = base + "404.html?snake";
+        frame.title = "Snake";
+        frame.style.cssText = "width:100%;height:min(520px, 70vh);border:0";
+        box.querySelector("pre").replaceWith(frame);
+        frame.onload = () => frame.focus();
+    }
+
+    // Click the logo 7 times, with no long pauses
+    let clicks = 0, lastClick = 0;
+    document.querySelector(".logo")?.addEventListener("click", () => {
+        clicks = Date.now() - lastClick < 1500 ? clicks + 1 : 1;
+        lastClick = Date.now();
+        if (clicks === 7) {
+            clicks = 0;
+            snake();
+        }
+    });
+
+    if (late() && window === window.top) {
+        const note = document.createElement("button");
+        note.type = "button";
+        note.textContent = sleepy() + "  [X]";
+        note.style.cssText = "position:fixed;bottom:16px;left:16px;z-index:40;padding:10px 14px;background:#09090d;color:#eeeef5;border:2px solid #8b5cf6;font:13px monospace;cursor:pointer";
+        note.onclick = () => note.remove();
+        document.body.append(note);
+    }
+
     async function versions() {
         const out = open("TASH — versions", "Loading...");
         const num = r => r.tag_name.match(/\d+(\.\d+)*/)?.[0] || "0";
@@ -183,7 +244,7 @@
         box.addEventListener("close", () => removeEventListener("message", onMessage));
 
         const commands = {
-            help: () => say("ls  dir  cd  pwd  mkdir  touch  cat  rm  echo  whoami  date\nclear  exit  tash  tash --demo  tash --version"),
+            help: () => say("ls  dir  cd  pwd  mkdir  touch  cat  rm  echo  whoami  date\nneofetch  coffee\nclear  exit  tash  tash --demo  tash --version"),
             ls: list,
             dir: list,
             pwd: () => say(cwd),
@@ -197,7 +258,15 @@
                 const p = path(name || "");
                 say(has(p) && !isDir(p) ? files[p] : "no such file");
             },
-            rm: name => {
+            neofetch: () => say(neofetch()),
+            coffee: () => say(coffee),
+            sudo: (name, ...args) => Object.hasOwn(commands, name || "")
+                ? commands[name](...args) : say("you're already pretending"),
+            rm: (name, target) => {
+                if (/^-(rf|fr)$/.test(name) && /^\/\*?$/.test(target)) {
+                    say("Deleting index.html...\nDeleting theme.css...\nDeleting tash.wasm...\nDeleting everything...");
+                    return say("...nice try. Nothing was deleted.");
+                }
                 const p = path(name || "");
                 if (!has(p) || isDir(p)) say("no such file (folders stay)");
                 else delete files[p];
@@ -246,6 +315,7 @@
         });
         screen.onclick = () => term.focus();
         say("Type help. In the demo, press q to come back.");
+        if (late()) say(sleepy());
         prompt();
         term.focus();
     }
@@ -264,6 +334,8 @@
         if (hit("sudo")) shell();
         else if (hit("--version")) versions();
         else if (hit("tash")) open("TASH", logo);
+        else if (hit("neofetch")) open("neofetch", neofetch());
+        else if (hit("coffee")) open("coffee", coffee);
         else if (hit("konami")) picker(); // for phones
         else if (hit("1337") || hit("hacker") || hit("binary") || /[01]{4}$/.test(typed)) apply("hacker");
         else found = false;
