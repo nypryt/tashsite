@@ -76,6 +76,8 @@
 
     function choose(name, loaded) {
         channel = name;
+        document.getElementById("all-releases").href =
+            `https://github.com/nypryt/${name === "ancient" ? "Tash-Old" : "Tash"}/releases`;
         [...bar.querySelectorAll("button")].forEach(b =>
             b.setAttribute("aria-pressed", b.dataset.channel === name));
         const list = (name === "ancient" ? ancient : channels?.[name]) || [];
