@@ -24,6 +24,41 @@
     .win:is(.min, .max) > .win-grip { display: none !important; }`;
     document.head.append(style);
 
+    // Open windows follow you to the next page of the site
+    window.tashRestore = {};
+    const KEY = "tash-windows";
+    addEventListener("pagehide", () => {
+        const open = [...document.querySelectorAll("dialog[open][data-restore]")].map(win => ({
+            data: JSON.parse(win.dataset.restore),
+            state: win.tashState?.(),
+            style: win.getAttribute("style"),
+            x: win.dataset.x, y: win.dataset.y,
+            modes: ["min", "max", "sized"].filter(m => win.classList.contains(m))
+        }));
+        try { sessionStorage.setItem(KEY, JSON.stringify(open)); } catch {}
+    });
+    addEventListener("load", () => {
+        let saved = [];
+        try { saved = JSON.parse(sessionStorage.getItem(KEY)) || []; } catch {}
+        saved.forEach(item => {
+            const win = window.tashRestore[item.data.kind]?.(item.data, item.state);
+            if (!win) return;
+            if (item.style) win.setAttribute("style", item.style);
+            win.dataset.x = item.x || 0;
+            win.dataset.y = item.y || 0;
+            win.classList.add(...item.modes);
+        });
+    });
+
+    // Basic popup look for pages without theme.css
+    const basics = document.createElement("style");
+    basics.textContent = `
+    :where(dialog.setup) { padding: 0; width: min(560px, 92vw); background: #09090d; color: #eeeef5; border: 2px solid #8b5cf6; font: 13px/1.7 monospace; text-align: left; }
+    :where(.setup .term-bar) { display: flex; padding: 8px 12px; background: #8b5cf6; }
+    :where(.setup-body) { padding: 18px; }
+    :where(.setup-body pre) { white-space: pre-wrap; padding: 10px; background: #18181f; color: #7ee0ae; }`;
+    document.head.append(basics);
+
     let top = 50;
     function enhance(win) {
         const bar = win.querySelector(":scope > .term-bar, :scope > header, :scope > .bar");
@@ -48,7 +83,7 @@
         button("_", "Minimise", "min");
         button("□", "Full screen", "max");
 
-        let x = 0, y = 0, start = null;
+        let x = Number(win.dataset.x) || 0, y = Number(win.dataset.y) || 0, start = null;
         bar.addEventListener("pointerdown", event => {
             if (event.target.closest("button, select") || win.matches(".min, .max")) return;
             start = [event.clientX - x, event.clientY - y];
@@ -65,7 +100,7 @@
             y = ny;
             win.style.transform = `translate(${x}px, ${y}px)`;
         });
-        const stop = () => { start = null; };
+        const stop = () => { start = null; win.dataset.x = x; win.dataset.y = y; };
         bar.addEventListener("pointerup", stop);
         bar.addEventListener("pointercancel", stop);
         win.addEventListener("pointerdown", () => { win.style.zIndex = ++top; });
@@ -95,7 +130,7 @@
             y += box.top - now.top;
             win.style.transform = `translate(${x}px, ${y}px)`;
         });
-        const done = () => { size = null; };
+        const done = () => { size = null; win.dataset.x = x; win.dataset.y = y; };
         grip.addEventListener("pointerup", done);
         grip.addEventListener("pointercancel", done);
     }
