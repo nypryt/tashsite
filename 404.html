@@ -63,7 +63,7 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     }, 30);
 }
 </script>
-<dialog id="egg">
+<dialog id="egg" data-restore='{"kind":"snake"}'>
     <div class="bar">TASH — snake.exe <button type="button" aria-label="Close">X</button></div>
     <p id="score"></p>
     <canvas width="340" height="340"></canvas>
@@ -201,6 +201,7 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     });
 })();
 </script>
+<script src="/popup.js"></script>
 <script src="/secrets.js"></script>
 </body>
 </html>
