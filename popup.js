@@ -73,14 +73,17 @@
             button.onclick = () => { box.close(); action.run(); };
             body.append(button);
         }
+        box.dataset.restore = JSON.stringify({ kind: "setup", title, list });
         document.body.append(box);
         box.showModal();
+        return box;
     }
 
     const ios = /iPhone|iPad|iPod|Macintosh/i.test(ua);
     const OLD = "https://github.com/nypryt/Tash-Old/releases/download/V.1.1.2/";
 
-    const termux = () => open("TASH on Android (Termux)", [
+    function termux() {
+        const box = open("TASH on Android (Termux)", [
         ["On phones, only the Ancient version can be installed, using Termux. Get Termux from F-Droid, then run:", "pkg update\npkg install curl"],
         ["Check your processor. These steps need aarch64:", "uname -m"],
         ["Download Tash V.1.1.2 and run it:", `curl -L -o tash ${OLD}tash_portable_linuxarm.elf\nchmod +x tash\n./tash`],
@@ -90,14 +93,23 @@
     ], {
         label: "SHOW ANCIENT DOWNLOADS",
         run: () => {
+            if (!window.selectOS) return (location.href = "/#downloads");
             selectOS("linux");
             document.querySelector('[data-channel="ancient"]').click();
             document.getElementById("downloads").scrollIntoView();
         }
     });
+        box.dataset.restore = '{"kind":"termux"}';
+        return box;
+    }
 
     const unavailable = () => open("TASH — unavailable",
         [["Sorry, Tash is unavailable on iPhone and iPad. On Android, the Ancient version runs in Termux. Modern Tash needs a computer."]]);
+
+    Object.assign(window.tashRestore || {}, {
+        setup: data => open(data.title, data.list),
+        termux: () => termux()
+    });
 
     document.addEventListener("click", event => {
         const link = event.target.closest("a");
@@ -118,7 +130,7 @@
             ["Need more help? See the Wiki section on this page."]]);
     });
 
-    if (mobile) {
+    if (mobile && document.getElementById("hero-download")) {
         const button = document.getElementById("hero-download");
         button.textContent = ios
             ? "UNAVAILABLE ON MOBILE"
