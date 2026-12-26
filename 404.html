@@ -68,7 +68,7 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     <canvas width="340" height="340"></canvas>
     <p>Arrows, WASD or swipe</p>
 </dialog>
-<input id="code" inputmode="numeric" aria-label="Secret code" autocomplete="off">
+<input id="code" autocapitalize="off" aria-label="Secret code" autocomplete="off">
 <style>
 #egg { margin: auto; width: min(380px, 94vw); padding: 0; background: #09090d; color: #eeeef5; border: 2px solid #8b5cf6; box-shadow: 10px 10px 0 #3b2b73; text-align: center; }
 #egg::backdrop { background: #000c; }
@@ -85,26 +85,27 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const score = document.getElementById("score");
     const dirs = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1],
                    arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
-    let typed = "", snake, dir, next, food, timer, over;
+    let level = 0, armed = false, walls = [], typed = "", snake, dir, next, food, timer, over;
 
     const same = (a, b) => a[0] === b[0] && a[1] === b[1];
     function place() {
         do food = [Math.random() * 17 | 0, Math.random() * 17 | 0];
-        while (snake.some(part => same(part, food)));
+        while ([...snake, ...walls].some(part => same(part, food)));
     }
     function draw() {
         ctx.clearRect(0, 0, 340, 340);
         const block = ([x, y], color) => { ctx.fillStyle = color; ctx.fillRect(x * 20 + 1, y * 20 + 1, 18, 18); };
         snake.forEach((part, i) => block(part, i ? "#8b5cf6" : "#c4b5fd"));
+        walls.forEach(wall => block(wall, "#f87171"));
         block(food, "#7ee0ae");
         score.textContent = over
             ? `Game over: ${snake.length - 3}. Press Enter or tap to retry.`
-            : `Packets collected: ${snake.length - 3}`;
+            : `Packets collected: ${snake.length - 3}` + (level ? ` · HARD ${level}` : "");
     }
     function step() {
         dir = next;
         const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
-        if (head.some(v => v < 0 || v > 16) || snake.some(part => same(part, head))) {
+        if (head.some(v => v < 0 || v > 16) || walls.some(wall => same(wall, head)) || snake.some(part => same(part, head))) {
             over = true;
             clearInterval(timer);
         } else {
@@ -117,18 +118,33 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
         snake = [[8, 8], [7, 8], [6, 8]];
         dir = next = [1, 0];
         over = false;
+        walls = [];
+        // Keep walls away from the starting row
+        while (walls.length < level * 6) {
+            const wall = [Math.random() * 17 | 0, Math.random() * 17 | 0];
+            if (Math.abs(wall[1] - 8) > 1) walls.push(wall);
+        }
         place();
         clearInterval(timer);
-        timer = setInterval(step, 130);
+        timer = setInterval(step, Math.max(60, 130 - level * 25));
         draw();
     }
     const turn = to => { if (to[0] !== -dir[0] || to[1] !== -dir[1]) next = to; };
     function enter(char) {
         typed = (typed + char).slice(-3);
+        if (egg.open && armed && typed === "404") {
+            typed = "";
+            armed = false;
+            code.blur();
+            level = Math.min(level + 1, 3);
+            start();
+            return;
+        }
         if (typed === "404" && !egg.open) {
             typed = "";
             code.blur();
             egg.showModal();
+            egg.append(code); // the page behind a modal can’t take focus
             start();
         }
     }
@@ -136,6 +152,7 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.addEventListener("keydown", event => {
         const key = event.key.toLowerCase();
         if (egg.open) {
+            if (armed && key.length === 1 && "40".includes(key)) enter(key);
             if (dirs[key]) { event.preventDefault(); turn(dirs[key]); }
             if (key === "enter" && over) { event.preventDefault(); start(); }
         } else if (event.target !== code && key.length === 1) {
@@ -155,9 +172,23 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
         if (Math.max(Math.abs(x), Math.abs(y)) > 20)
             turn(Math.abs(x) > Math.abs(y) ? [Math.sign(x), 0] : [0, Math.sign(y)]);
     };
+    // Press the title bar, then type 404, to make it harder
+    egg.querySelector(".bar").onclick = event => {
+        if (event.target.closest("button")) return;
+        armed = true;
+        typed = "";
+        code.focus();
+        score.textContent = "Type 404 again...";
+    };
     egg.querySelector("button").onclick = () => egg.close();
-    egg.addEventListener("close", () => clearInterval(timer));
+    egg.addEventListener("close", () => {
+        clearInterval(timer);
+        document.body.append(code);
+        armed = false;
+        level = 0;
+    });
 })();
 </script>
+<script src="/tashsite/secrets.js"></script>
 </body>
 </html>
