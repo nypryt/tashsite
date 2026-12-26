@@ -19,8 +19,7 @@
             <select aria-label="Demo version">
                 <option value="stable">Current Stable Release</option>
                 <option value="preview">Preview Release</option>
-            </select>
-            <button type="button" aria-label="Enlarge terminal">□</button></div>
+            </select></div>
         <div class="term-screen"></div>`;
     hero.append(text, win);
 
@@ -82,10 +81,5 @@
 
         // Tapping the window opens the keyboard on phones
         screen.addEventListener("click", () => term.focus());
-
-        win.querySelector(".term-bar button").onclick = () => {
-            win.classList.toggle("big");
-            term.focus();
-        };
     }
 })();
