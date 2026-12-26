@@ -56,8 +56,8 @@
     }
     try { apply(localStorage.getItem("tash-theme")); } catch {}
 
-    // Secrets live on the 404 page only. The main page just keeps the theme
-    if (document.getElementById("hero-download")) return;
+    // Secrets can only be summoned on the 404 page. Open windows still follow
+    const canSummon = !document.getElementById("hero-download");
 
     function open(title, text, choices = []) {
         const box = document.createElement("dialog");
@@ -131,7 +131,7 @@
 
     // Click the big 404 7 times, with no long pauses
     let clicks = 0, lastClick = 0;
-    document.querySelector("h1")?.addEventListener("click", () => {
+    canSummon && document.querySelector("h1")?.addEventListener("click", () => {
         clicks = Date.now() - lastClick < 1500 ? clicks + 1 : 1;
         lastClick = Date.now();
         if (clicks === 7) {
@@ -140,7 +140,7 @@
         }
     });
 
-    if (late() && window === window.top) {
+    if (canSummon && late() && window === window.top) {
         const note = document.createElement("button");
         note.type = "button";
         note.textContent = sleepy() + "  [X]";
@@ -427,7 +427,7 @@
     const busy = () => document.querySelector("dialog[open]:not(.min)");
 
     document.addEventListener("keydown", event => {
-        if (busy() || event.ctrlKey || event.metaKey ||
+        if (!canSummon || busy() || event.ctrlKey || event.metaKey ||
             event.target.matches("input, textarea, select")) return;
         recent = [...recent, event.key.toLowerCase()].slice(-10);
         if (recent.join() === konami) {
@@ -443,7 +443,7 @@
 
     // Phones type into a hidden box (capture: read it before the page clears it)
     document.addEventListener("input", event => {
-        if (busy() || !["code", "secret-code"].includes(event.target.id)) return;
+        if (!canSummon || busy() || !["code", "secret-code"].includes(event.target.id)) return;
         [...event.target.value].forEach(char);
         if (event.target.id === "secret-code") event.target.value = "";
     }, true);
@@ -459,7 +459,7 @@
     });
 
     const footer = document.querySelector("footer .footer-inner > div");
-    if (footer) {
+    if (footer && canSummon) {
         const input = document.createElement("input");
         input.id = "secret-code";
         input.setAttribute("aria-label", "Secret code");
