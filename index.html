@@ -558,7 +558,7 @@ function hasWord(name, words) {
 function identifyOS(name) {
     // FreeBSD is listed on the Linux tab
     if (hasWord(name, "freebsd|linux|ubuntu|debian|fedora|alpine") ||
-        /\.(appimage|deb|rpm)$/i.test(name))
+        /\.(appimage|deb|rpm|elf)$/i.test(name))
         return "linux";
 
     if (hasWord(name, "windows|win32|win64") || /\.(exe|msi)$/i.test(name))
@@ -579,8 +579,11 @@ function identifyCategory(name) {
     if (hasWord(name, "386|i386|i486|i586|i686|x86-32|32bit|32-bit|armv7|armv6|armhf|armel|arm32"))
         return "32bit";
 
-    if (hasWord(name, "arm64|aarch64"))
+    if (hasWord(name, "arm64|aarch64|winarm|linuxarm|applesilicon"))
         return "arm";
+
+    if (hasWord(name, "portable"))
+        return "portable";
 
     // Plain binaries such as tash_linux_amd64 or tash_windows_amd64.exe
     if (/^tash_[a-z]+_amd64(\.exe)?$/i.test(name))
