@@ -56,6 +56,9 @@
     }
     try { apply(localStorage.getItem("tash-theme")); } catch {}
 
+    // Secrets live on the 404 page only. The main page just keeps the theme
+    if (document.getElementById("hero-download")) return;
+
     function open(title, text, choices = []) {
         const box = document.createElement("dialog");
         box.className = "secret";
@@ -126,9 +129,9 @@
         frame.onload = () => frame.focus();
     }
 
-    // Click the logo 7 times, with no long pauses
+    // Click the big 404 7 times, with no long pauses
     let clicks = 0, lastClick = 0;
-    document.querySelector(".logo")?.addEventListener("click", () => {
+    document.querySelector("h1")?.addEventListener("click", () => {
         clicks = Date.now() - lastClick < 1500 ? clicks + 1 : 1;
         lastClick = Date.now();
         if (clicks === 7) {
