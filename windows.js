@@ -20,6 +20,10 @@
     .win.sized { display: flex; flex-direction: column; overflow: auto; max-width: none !important; max-height: none !important; }
     .win.sized canvas { width: auto !important; max-width: 100%; flex: 1 1 0; min-height: 0; object-fit: contain; align-self: center; }
     dialog.win:not([open]) { display: none !important; }
+    .win.pinned .win-bar { cursor: default; }
+    .win.pinned .win-bar button[aria-label="Pin window"] { background: #7ee0ae; }
+    .win.pinned [data-lockable] { opacity: .35; cursor: not-allowed; }
+    .win.pinned > .win-grip { display: none !important; }
     .win-grip { align-self: flex-end; flex-shrink: 0; display: block; margin: auto 0 0 auto; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #8b5cf6 50%); }
     .win:is(.min, .max) > .win-grip { display: none !important; }`;
     document.head.append(style);
@@ -28,12 +32,12 @@
     window.tashRestore = {};
     const KEY = "tash-windows";
     addEventListener("pagehide", () => {
-        const open = [...document.querySelectorAll("dialog[open][data-restore], .term[data-restore][style], .term.min, .term.max")].map(win => ({
+        const open = [...document.querySelectorAll("dialog[open][data-restore], .term[data-restore][style], .term.min, .term.max, .term.pinned")].map(win => ({
             data: JSON.parse(win.dataset.restore),
             state: win.tashState?.(),
             style: win.getAttribute("style"),
             x: win.dataset.x, y: win.dataset.y,
-            modes: ["min", "max", "sized"].filter(m => win.classList.contains(m))
+            modes: ["min", "max", "sized", "pinned"].filter(m => win.classList.contains(m))
         }));
         try { sessionStorage.setItem(KEY, JSON.stringify(open)); } catch {}
     });
@@ -104,20 +108,32 @@
             b.type = "button";
             b.textContent = label;
             b.setAttribute("aria-label", name);
+            b.dataset.lockable = "";
             b.onclick = event => {
                 event.stopPropagation();
+                if (win.classList.contains("pinned")) return;
                 const on = !win.classList.contains(mode);
                 win.classList.remove("min", "max");
                 win.classList.toggle(mode, on);
             };
             bar.insertBefore(b, close);
         };
+        const pin = document.createElement("button");
+        pin.type = "button";
+        pin.textContent = "📌";
+        pin.setAttribute("aria-label", "Pin window");
+        pin.onclick = event => {
+            event.stopPropagation();
+            const on = win.classList.toggle("pinned");
+            pin.setAttribute("aria-pressed", on);
+        };
+        bar.insertBefore(pin, close);
         button("_", "Minimise", "min");
         button("□", "Full screen", "max");
 
         let x = Number(win.dataset.x) || 0, y = Number(win.dataset.y) || 0, start = null;
         bar.addEventListener("pointerdown", event => {
-            if (event.target.closest("button, select") || win.matches(".min, .max")) return;
+            if (event.target.closest("button, select") || win.matches(".min, .max, .pinned")) return;
             start = [event.clientX - x, event.clientY - y];
             bar.setPointerCapture(event.pointerId);
         });
@@ -145,6 +161,7 @@
         let size = null;
         grip.addEventListener("pointerdown", event => {
             event.preventDefault();
+            if (win.classList.contains("pinned")) return;
             const box = win.getBoundingClientRect();
             size = { box, px: event.clientX, py: event.clientY };
             grip.setPointerCapture(event.pointerId);
