@@ -1,4 +1,4 @@
-// Stable / Preview / Old tabs for downloads and release notes
+// Stable / Preview / Old / Ancient tabs for downloads and release notes
 (() => {
     // "V.1.2.2" -> "1.2.2", "pre-0.12" -> "0.12"
     const version = r => r.tag_name.match(/\d+(\.\d+)*/)?.[0] || "0";
@@ -57,19 +57,38 @@
         else set("download-groups", "Select your operating system above.");
     }
 
-    function choose(name) {
+    // Fetched only when someone opens the Ancient tab
+    let ancient = null;
+    async function loadAncient() {
+        set("release-date", "Loading ancient releases...");
+        set("download-groups", "Loading...");
+        try {
+            const response = await fetch(
+                "https://api.github.com/repos/nypryt/Tash-Old/releases?per_page=100",
+                { headers: { Accept: "application/vnd.github.full+json" } });
+            if (!response.ok) throw new Error();
+            ancient = (await response.json()).filter(r => !r.draft).sort(newer);
+        } catch {
+            ancient = null;
+        }
+        if (channel === "ancient") choose("ancient", true);
+    }
+
+    function choose(name, loaded) {
         channel = name;
         [...bar.querySelectorAll("button")].forEach(b =>
             b.setAttribute("aria-pressed", b.dataset.channel === name));
-        const list = channels?.[name] || [];
-        picker.hidden = name !== "old" || !list.length;
+        const list = (name === "ancient" ? ancient : channels?.[name]) || [];
+        picker.hidden = (name !== "old" && name !== "ancient") || !list.length;
         picker.replaceChildren(...list.map((r, i) => new Option(r.tag_name, i)));
+        if (name === "ancient" && !ancient && !loaded) return loadAncient();
         show(list[0]);
     }
 
-    picker.onchange = () => show(channels.old[picker.value]);
+    picker.onchange = () => show(
+        (channel === "ancient" ? ancient : channels.old)[picker.value]);
 
-    ["stable", "preview", "old"].forEach(name => {
+    ["stable", "preview", "old", "ancient"].forEach(name => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "button";
