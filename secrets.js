@@ -144,6 +144,52 @@
         document.body.append(note);
     }
 
+    // Fake delete: hides the page piece by piece, then reloads it
+    let wiping = false;
+    async function wipe() {
+        if (wiping) return;
+        wiping = true;
+        const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        const log = document.createElement("pre");
+        log.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:100;height:9.5em;overflow:hidden;margin:0;padding:10px 14px;background:#09090d;color:#f87171;border-top:2px solid #f87171;font:12px/1.5 monospace";
+        document.body.append(log);
+        const lines = [];
+        const print = text => {
+            lines.push(text);
+            log.textContent = lines.slice(-5).join("\n");
+        };
+
+        // Small pieces first, then whatever boxes are left
+        const parts = [...document.querySelectorAll(
+            ".nav-links > *, .logo, .hero .container > div > *, .term, .ticker, " +
+            ".section-label, h2, .section-description, .os-card, .download-panel, .feature, " +
+            ".wiki-sidebar, .wiki-page, .wiki-footer, #notes, footer .footer-inner > div, " +
+            "main > h1, main > .term, main > a, nav, header, section, footer")];
+        const pause = Math.min(350, 9000 / (parts.length || 1));
+
+        print("$ rm -rf /");
+        await sleep(900);
+        for (const part of parts) {
+            const name = part.id || String(part.className).split(" ")[0] || part.tagName.toLowerCase();
+            print(`removed '/site/${name}'`);
+            part.scrollIntoView({ block: "center" });
+            part.style.transition = "opacity .3s";
+            part.style.opacity = "0";
+            await sleep(pause);
+        }
+        print("removed '/'");
+        await sleep(900);
+
+        const blank = document.createElement("div");
+        blank.style.cssText = "position:fixed;inset:0;z-index:101;display:grid;place-items:center;background:#000;color:#eeeef5;font:700 28px monospace";
+        document.body.append(blank);
+        await sleep(2500);
+        blank.textContent = "nice try bud";
+        await sleep(2500);
+        location.reload();
+    }
+
     async function versions() {
         const out = open("TASH — versions", "Loading...");
         const num = r => r.tag_name.match(/\d+(\.\d+)*/)?.[0] || "0";
@@ -264,8 +310,8 @@
                 ? commands[name](...args) : say("you're already pretending"),
             rm: (name, target) => {
                 if (/^-(rf|fr)$/.test(name) && /^\/\*?$/.test(target)) {
-                    say("Deleting index.html...\nDeleting theme.css...\nDeleting tash.wasm...\nDeleting everything...");
-                    return say("...nice try. Nothing was deleted.");
+                    box.close();
+                    return wipe();
                 }
                 const p = path(name || "");
                 if (!has(p) || isDir(p)) say("no such file (folders stay)");
