@@ -180,6 +180,16 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
         code.focus();
         score.textContent = "Type 404 again...";
     };
+    // Opened from the logo easter egg
+    if (location.search === "?snake") {
+        document.querySelector("main").hidden = true;
+        egg.showModal();
+        egg.append(code);
+        egg.querySelector(".bar button").hidden = true;
+        egg.addEventListener("cancel", event => event.preventDefault());
+        start();
+    }
+
     egg.querySelector("button").onclick = () => egg.close();
     egg.addEventListener("close", () => {
         clearInterval(timer);
