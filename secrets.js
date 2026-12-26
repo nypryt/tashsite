@@ -109,6 +109,147 @@
         }
     }
 
+    // A pretend shell: the files only exist in this window
+    const base = new URL(".", document.currentScript.src).href;
+    const xterm = "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/";
+
+    async function shell() {
+        const box = document.createElement("dialog");
+        box.className = "secret";
+        box.style.width = "min(760px, 96vw)";
+        box.innerHTML = '<header><span>TASH shell (pretend)</span><button type="button" aria-label="Close">X</button></header><div style="height:420px;padding:8px">Loading...</div>';
+        const screen = box.lastElementChild;
+        box.querySelector("button").onclick = () => box.close();
+        document.body.append(box);
+        box.showModal();
+
+        if (!window.Terminal) {
+            const css = document.createElement("link");
+            css.rel = "stylesheet";
+            css.href = xterm + "css/xterm.css";
+            document.head.append(css);
+            await new Promise((resolve, reject) => {
+                const script = document.createElement("script");
+                script.src = xterm + "lib/xterm.js";
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.append(script);
+            });
+        }
+        if (!box.isConnected) return;
+        screen.textContent = "";
+        const term = new window.Terminal({ cols: 80, rows: 24, fontSize: Math.max(8, Math.min(14, Math.floor(innerWidth / 52))) });
+        term.open(screen);
+
+        const files = { "/": null, "/home": null, "/home/guest": null, "/home/guest/readme.txt": "Welcome! Try: tash --demo" };
+        let cwd = "/home/guest", line = "", frame = null;
+        const history = [];
+        let at = 0;
+        const say = text => term.write(text.replace(/\n/g, "\r\n") + "\r\n");
+        const prompt = () => term.write(`\x1b[35mguest@tash\x1b[0m:${cwd}$ `);
+        const path = name => {
+            const parts = [];
+            (name.startsWith("/") ? name : `${cwd}/${name}`).split("/").forEach(p => {
+                if (p === "..") parts.pop();
+                else if (p && p !== ".") parts.push(p);
+            });
+            return "/" + parts.join("/");
+        };
+        const parent = p => p.slice(0, p.lastIndexOf("/")) || "/";
+        const has = p => Object.hasOwn(files, p);
+        const isDir = p => has(p) && files[p] === null;
+        const list = () => say(Object.keys(files)
+            .filter(p => p !== "/" && parent(p) === cwd)
+            .map(p => p.split("/").pop() + (isDir(p) ? "/" : "")).join("  "));
+        const make = (name, content) => {
+            if (!name) return say("missing name");
+            const p = path(name);
+            if (!isDir(parent(p))) say("no such folder");
+            else if (!has(p)) files[p] = content;
+            else if (content === null) say("already exists");
+        };
+
+        const exit = () => {
+            frame.remove();
+            frame = null;
+            screen.firstElementChild.style.display = "";
+            prompt();
+            term.focus();
+        };
+        const onMessage = event => {
+            if (frame && event.source === frame.contentWindow && event.data === "tash-exit") exit();
+        };
+        addEventListener("message", onMessage);
+        box.addEventListener("close", () => removeEventListener("message", onMessage));
+
+        const commands = {
+            help: () => say("ls  dir  cd  pwd  mkdir  touch  cat  rm  echo  whoami  date\nclear  exit  tash  tash --demo  tash --version"),
+            ls: list,
+            dir: list,
+            pwd: () => say(cwd),
+            cd: name => {
+                const p = path(name || "/home/guest");
+                if (isDir(p)) cwd = p; else say("no such folder");
+            },
+            mkdir: name => make(name, null),
+            touch: name => make(name, ""),
+            cat: name => {
+                const p = path(name || "");
+                say(has(p) && !isDir(p) ? files[p] : "no such file");
+            },
+            rm: name => {
+                const p = path(name || "");
+                if (!has(p) || isDir(p)) say("no such file (folders stay)");
+                else delete files[p];
+            },
+            echo: (...words) => say(words.join(" ")),
+            whoami: () => say("guest (nice try, no real sudo here)"),
+            date: () => say(new Date().toString()),
+            clear: () => term.write("\x1b[2J\x1b[H"),
+            exit: () => box.close(),
+            tash: flag => {
+                if (flag === "--version") return versions();
+                if (flag !== "--demo") return say(logo);
+                screen.firstElementChild.style.display = "none";
+                frame = document.createElement("iframe");
+                frame.src = base + "demo.html";
+                frame.title = "Tash demo, press q to quit";
+                frame.style.cssText = "width:100%;height:100%;border:0";
+                screen.append(frame);
+                frame.onload = () => frame.focus();
+            }
+        };
+
+        const replace = text => {
+            term.write("\b \b".repeat(line.length) + text);
+            line = text;
+        };
+        term.onData(data => {
+            if (data === "\r") {
+                term.write("\r\n");
+                const [name, ...args] = line.trim().split(/\s+/);
+                if (line.trim()) history.push(line);
+                at = history.length;
+                line = "";
+                if (Object.hasOwn(commands, name)) commands[name](...args);
+                else if (name) say(`${name}: command not found`);
+                if (!frame && box.open) prompt();
+            } else if (data === "\x7f") {
+                if (line) replace(line.slice(0, -1));
+            } else if (data === "\x1b[A" || data === "\x1b[B") {
+                at = Math.max(0, Math.min(history.length, at + (data === "\x1b[A" ? -1 : 1)));
+                replace(history[at] || "");
+            } else if (/^[\x20-\x7e]+$/.test(data)) {
+                line += data;
+                term.write(data);
+            }
+        });
+        screen.onclick = () => term.focus();
+        say("Type help. In the demo, press q to come back.");
+        prompt();
+        term.focus();
+    }
+
     const picker = () => open("KONAMI UNLOCKED", "Choose a theme:",
         [...Object.keys(themes).map(n => [n.toUpperCase(), () => apply(n)]),
          ["DEFAULT", () => apply(null)]]);
@@ -120,12 +261,14 @@
         typed = (typed + c.toLowerCase()).slice(-12);
         const hit = word => typed.endsWith(word);
         let found = true;
-        if (hit("sudo") || hit("--version")) versions();
+        if (hit("sudo")) shell();
+        else if (hit("--version")) versions();
         else if (hit("tash")) open("TASH", logo);
         else if (hit("konami")) picker(); // for phones
         else if (hit("1337") || hit("hacker") || hit("binary") || /[01]{4}$/.test(typed)) apply("hacker");
         else found = false;
         if (found) typed = "";
+        return found;
     }
 
     const busy = () => document.querySelector("dialog[open]");
@@ -140,7 +283,8 @@
             event.preventDefault();
             picker();
         } else if (event.key.length === 1) {
-            char(event.key);
+            // Stop the last letter landing in the window that opens
+            if (char(event.key)) event.preventDefault();
         }
     });
 
