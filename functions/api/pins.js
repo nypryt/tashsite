@@ -1,12 +1,14 @@
 // Visitor map storage. Needs a KV binding called PINS and a secret called SALT
 const json = (data, status = 200) => Response.json(data, { status });
 
-// One pin per network. Only a salted hash of the IP address is used, as the key
-async function pinKey(request, env) {
-    const ip = request.headers.get("CF-Connecting-IP") || "local";
-    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.SALT + ip));
-    return "pin:" + [...new Uint8Array(bytes)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+// Each browser gets its own pin. Keys hold only salted hashes, never the IP
+async function hash(text) {
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(bytes)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
 }
+const clean = (value, length) =>
+    String(value || "").replace(/[\p{C}<>]/gu, "").trim().slice(0, length);
+const PER_NETWORK = 10; // stops one person flooding the map
 
 export async function onRequest({ request, env }) {
     if (!env.PINS || !env.SALT) return json({ error: "Map is not set up" }, 503);
@@ -19,10 +21,15 @@ export async function onRequest({ request, env }) {
     // Only our own pages may add or remove pins
     if (request.headers.get("Origin") !== new URL(request.url).origin)
         return json({ error: "Not allowed" }, 403);
-    const key = await pinKey(request, env);
+    const body = await request.json().catch(() => ({}));
+    const id = clean(body.id, 60);
+    if (!id) return json({ error: "Refresh the page and try again" }, 400);
+    const network = "pin:" + await hash(env.SALT + (request.headers.get("CF-Connecting-IP") || "local"));
+    const key = `${network}:${await hash(env.SALT + id)}`;
 
     if (request.method === "DELETE") {
         await env.PINS.delete(key);
+        await env.PINS.delete(network); // pin saved by the first version
         return json({ ok: true });
     }
     if (request.method !== "POST") return json({ error: "Not allowed" }, 405);
@@ -31,10 +38,13 @@ export async function onRequest({ request, env }) {
     if (!request.cf?.latitude || !Number.isFinite(lat + lon))
         return json({ error: "Couldn't work out your area" }, 422);
 
-    const body = await request.json().catch(() => ({}));
-    const name = String(body.name || "").replace(/[\p{C}<>]/gu, "").trim().slice(0, 20);
+    const { keys } = await env.PINS.list({ prefix: network + ":" });
+    if (keys.length >= PER_NETWORK && !keys.some(k => k.name === key))
+        return json({ error: "Too many pins from this network" }, 429);
+
     const pin = {
-        name: name || "Anonymous",
+        name: clean(body.name, 20) || "Anonymous",
+        note: clean(body.note, 100),
         lat: Math.round(lat), // whole degrees: roughly 100 km, not your address
         lon: Math.round(lon),
         country: request.cf.country || "",
