@@ -160,32 +160,41 @@
             log.textContent = lines.slice(-5).join("\n");
         };
 
-        // Small pieces first, then whatever boxes are left
-        const parts = [...document.querySelectorAll(
-            ".nav-links > *, .logo, .hero .container > div > *, .term, .ticker, " +
-            ".section-label, h2, .section-description, .os-card, .download-panel, .feature, " +
-            ".wiki-sidebar, .wiki-page, .wiki-footer, #notes, footer .footer-inner > div, " +
-            "main > h1, main > .term, main > a, nav, header, section, footer")];
-        const pause = Math.min(350, 9000 / (parts.length || 1));
+        const remove = async (file, elements, delay) => {
+            print(`removed '/site/${file}'`);
+            elements.forEach(element => element.remove());
+            await sleep(delay);
+        };
+        const all = selector => [...document.querySelectorAll(selector)];
 
+        window.scrollTo({ top: 0, behavior: "instant" });
         print("$ rm -rf /");
         await sleep(900);
+        await remove("icon.png", all("img"), 700);
+        // Losing the stylesheets leaves bare, broken-looking HTML
+        await remove("theme.css", all('link[rel="stylesheet"]'), 1200);
+        await remove("index.css", all("style"), 1500);
+
+        // Then every piece of text goes, from the top down
+        const parts = all("body *").filter(element =>
+            !element.children.length && element !== log &&
+            !element.matches("script, br") && element.textContent.trim());
+        const pause = Math.min(120, 7000 / (parts.length || 1));
         for (const part of parts) {
-            const name = part.id || String(part.className).split(" ")[0] || part.tagName.toLowerCase();
-            print(`removed '/site/${name}'`);
-            part.scrollIntoView({ block: "center" });
-            part.style.transition = "opacity .3s";
-            part.style.opacity = "0";
-            await sleep(pause);
+            const name = part.id || part.textContent.trim().slice(0, 24).replace(/\s+/g, "_");
+            await remove(name, [part], pause);
         }
+
         print("removed '/'");
         await sleep(900);
-
-        const blank = document.createElement("div");
-        blank.style.cssText = "position:fixed;inset:0;z-index:101;display:grid;place-items:center;background:#000;color:#eeeef5;font:700 28px monospace";
-        document.body.append(blank);
+        document.body.replaceChildren();
+        document.body.style.cssText = "margin:0;background:#fff";
+        document.documentElement.style.background = "#fff";
         await sleep(2500);
-        blank.textContent = "nice try bud";
+        const message = document.createElement("div");
+        message.style.cssText = "position:fixed;inset:0;display:grid;place-items:center;color:#000;font:700 28px monospace";
+        message.textContent = "nice try bud";
+        document.body.append(message);
         await sleep(2500);
         location.reload();
     }
