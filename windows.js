@@ -14,9 +14,14 @@
     .win.min > :not(.win-bar) { display: none !important; }
     .win.min { position: fixed !important; inset: auto auto 12px 12px !important; margin: 0 !important; width: min(340px, 90vw) !important; height: auto !important; transform: none !important; }
     .win.max { position: fixed !important; inset: 0 !important; margin: 0 !important; width: 100vw !important; max-width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; transform: none !important; display: flex; flex-direction: column; overflow: auto; }
-    .win.max > :not(.win-bar) { flex-shrink: 0; }
-    .win.max .term-screen, .win.max > .win-bar + div:not(.setup-body):not(.choices), .win.max > iframe { flex: 1 1 0 !important; height: auto !important; min-height: 0; }
-    .win.max canvas { width: min(92vw, 70vh) !important; align-self: center; }`;
+    .win:is(.max, .sized) > :not(.win-bar) { flex-shrink: 0; }
+    .win:is(.max, .sized) .term-screen, .win:is(.max, .sized) > .win-bar + div:not(.setup-body):not(.choices), .win:is(.max, .sized) > iframe { flex: 1 1 0 !important; height: auto !important; min-height: 0; }
+    .win.max canvas { width: min(92vw, 70vh) !important; align-self: center; }
+    .win.sized { display: flex; flex-direction: column; overflow: auto; max-width: none !important; max-height: none !important; }
+    .win.sized canvas { width: auto !important; max-width: 100%; flex: 1 1 0; min-height: 0; object-fit: contain; align-self: center; }
+    dialog.win:not([open]) { display: none !important; }
+    .win-grip { align-self: flex-end; flex-shrink: 0; display: block; margin: auto 0 0 auto; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #8b5cf6 50%); }
+    .win:is(.min, .max) > .win-grip { display: none !important; }`;
     document.head.append(style);
 
     let top = 50;
@@ -64,6 +69,35 @@
         bar.addEventListener("pointerup", stop);
         bar.addEventListener("pointercancel", stop);
         win.addEventListener("pointerdown", () => { win.style.zIndex = ++top; });
+
+        const grip = document.createElement("div");
+        grip.className = "win-grip";
+        grip.title = "Drag to resize";
+        win.append(grip);
+
+        let size = null;
+        grip.addEventListener("pointerdown", event => {
+            event.preventDefault();
+            const box = win.getBoundingClientRect();
+            size = { box, px: event.clientX, py: event.clientY };
+            grip.setPointerCapture(event.pointerId);
+        });
+        grip.addEventListener("pointermove", event => {
+            if (!size) return;
+            const { box, px, py } = size;
+            win.classList.add("sized");
+            win.style.boxSizing = "border-box";
+            win.style.width = Math.max(240, box.width + event.clientX - px) + "px";
+            win.style.height = Math.max(160, box.height + event.clientY - py) + "px";
+            // Centred windows grow both ways, so hold the top-left corner still
+            const now = win.getBoundingClientRect();
+            x += box.left - now.left;
+            y += box.top - now.top;
+            win.style.transform = `translate(${x}px, ${y}px)`;
+        });
+        const done = () => { size = null; };
+        grip.addEventListener("pointerup", done);
+        grip.addEventListener("pointercancel", done);
     }
 
     const scan = () => document.querySelectorAll("dialog, .term").forEach(enhance);
