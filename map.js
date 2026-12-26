@@ -8,9 +8,14 @@
     .mapwin button, .invite button { font: inherit; cursor: pointer; }
     .mapwin header button { background: none; color: #fff; border: 2px solid #fff; padding: 0 10px; }
     .map-area { position: relative; margin: 12px; }
-    dialog.mapwin .map-area canvas { display: block; width: 100% !important; aspect-ratio: 2; image-rendering: pixelated; }
-    .map-pin { position: absolute; width: 11px; height: 11px; padding: 0; transform: translate(-50%, -50%); background: #7ee0ae; border: 2px solid #000; }
-    .map-pin:hover, .map-pin:focus-visible { background: #fff; }
+    dialog.mapwin svg { display: block; width: 100%; aspect-ratio: 2; background: #071019; touch-action: none; cursor: grab; }
+    .mapwin path { fill: #241d40; stroke: #8b7cc8; stroke-width: 0.7; vector-effect: non-scaling-stroke; }
+    .mapwin path:hover { fill: #3b2b73; }
+    .mapwin .map-pin { fill: #7ee0ae; stroke: #000; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
+    .map-zoom { position: absolute; top: 8px; right: 8px; display: grid; gap: 4px; }
+    .map-zoom button { width: 30px; height: 30px; background: #18181f; color: #fff; border: 2px solid #8b5cf6; }
+    .mapwin:is(.max, .sized) .map-area { flex: 1 1 0; min-height: 0; }
+    .mapwin:is(.max, .sized) svg { height: 100%; aspect-ratio: auto; }
     .map-info { padding: 0 12px 12px; min-height: 2.5em; }
     .map-info button, .invite .actions button { padding: 6px 12px; margin: 8px 8px 0 0; background: #18181f; color: #fff; border: 2px solid #8b5cf6; }
     .invite { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: min(330px, calc(100vw - 32px)); background: #09090d; color: #eeeef5; border: 2px solid #8b5cf6; box-shadow: 6px 6px 0 #2a2140; font: 13px/1.6 monospace; }
@@ -36,21 +41,91 @@
         document.head.append(tag);
     });
 
-    // Draws the land small, then scales it up so it looks blocky
-    async function drawLand(canvas) {
+    // Vector map in longitude/latitude units, so it stays sharp at any zoom
+    const NS = "http://www.w3.org/2000/svg";
+    const make = (tag, attributes) => {
+        const element = document.createElementNS(NS, tag);
+        Object.entries(attributes).forEach(([k, v]) => element.setAttribute(k, v));
+        return element;
+    };
+
+    async function drawWorld(svg) {
         if (!window.topojson) await script(CDN + "topojson-client@3.1.0/dist/topojson-client.min.js");
-        const world = await (await fetch(CDN + "world-atlas@2.0.2/land-110m.json")).json();
-        const land = window.topojson.feature(world, world.objects.land);
-        const ctx = canvas.getContext("2d");
-        const shapes = land.features.flatMap(f => f.geometry.type === "Polygon"
-            ? [f.geometry.coordinates] : f.geometry.coordinates);
-        ctx.fillStyle = "#4a3587";
-        shapes.forEach(rings => {
-            ctx.beginPath();
-            rings.forEach(ring => ring.forEach(([lon, lat], i) =>
-                ctx[i ? "lineTo" : "moveTo"]((lon + 180) * canvas.width / 360, (90 - lat) * canvas.height / 180)));
-            ctx.fill("evenodd");
+        const world = await (await fetch(CDN + "world-atlas@2.0.2/countries-50m.json")).json();
+        window.topojson.feature(world, world.objects.countries).features.forEach(country => {
+            const g = country.geometry;
+            if (!g) return;
+            const polygons = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+            const d = polygons.flat().map(ring =>
+                "M" + ring.map(([lon, lat]) => `${(lon + 180).toFixed(2)},${(90 - lat).toFixed(2)}`).join("L") + "Z").join("");
+            const path = make("path", { d, "fill-rule": "evenodd" });
+            const title = make("title", {});
+            title.textContent = country.properties.name;
+            path.append(title);
+            svg.append(path);
         });
+    }
+
+    // Drag to pan, wheel / pinch / buttons to zoom
+    function panZoom(svg, controls) {
+        const view = { x: 0, y: 0, w: 360 };
+        const point = (cx, cy) => new DOMPoint(cx, cy).matrixTransform(svg.getScreenCTM().inverse());
+        function update() {
+            view.w = Math.min(360, Math.max(8, view.w));
+            view.x = Math.min(360 - view.w, Math.max(0, view.x));
+            view.y = Math.min(180 - view.w / 2, Math.max(0, view.y));
+            svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.w / 2}`);
+            // Keep pins the same size on screen
+            const r = 6 * view.w / (svg.clientWidth || 800);
+            svg.querySelectorAll("circle").forEach(c => c.setAttribute("r", r));
+        }
+        function zoom(factor, at) {
+            const next = Math.min(360, Math.max(8, view.w * factor)), k = next / view.w;
+            const p = at || { x: view.x + view.w / 2, y: view.y + view.w / 4 };
+            view.x = p.x - (p.x - view.x) * k;
+            view.y = p.y - (p.y - view.y) * k;
+            view.w = next;
+            update();
+        }
+        svg.addEventListener("wheel", event => {
+            event.preventDefault();
+            zoom(event.deltaY > 0 ? 1.25 : 0.8, point(event.clientX, event.clientY));
+        }, { passive: false });
+
+        const pointers = new Map();
+        const spread = () => {
+            const [a, b] = [...pointers.values()];
+            return { gap: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        };
+        svg.addEventListener("pointerdown", e => pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }));
+        svg.addEventListener("pointermove", e => {
+            const old = pointers.get(e.pointerId);
+            if (!old) return;
+            if (pointers.size === 1) {
+                // A small wobble is still a click on a pin
+                if (Math.hypot(e.clientX - old.x, e.clientY - old.y) < 3) return;
+                const from = point(old.x, old.y), to = point(e.clientX, e.clientY);
+                view.x += from.x - to.x;
+                view.y += from.y - to.y;
+                pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                update();
+            } else {
+                const before = spread();
+                pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                const after = spread();
+                if (after.gap) zoom(before.gap / after.gap, point(after.x, after.y));
+            }
+            if (!svg.hasPointerCapture(e.pointerId)) svg.setPointerCapture(e.pointerId);
+        });
+        ["pointerup", "pointercancel", "pointerleave"].forEach(type =>
+            svg.addEventListener(type, e => pointers.delete(e.pointerId)));
+
+        const [plus, minus, reset] = controls.querySelectorAll("button");
+        plus.onclick = () => zoom(0.6);
+        minus.onclick = () => zoom(1.6);
+        reset.onclick = () => { view.x = view.y = 0; view.w = 360; update(); };
+        new ResizeObserver(update).observe(svg);
+        return update;
     }
 
     async function openMap() {
@@ -58,7 +133,7 @@
         const box = document.createElement("dialog");
         box.className = "mapwin";
         box.dataset.restore = '{"kind":"map"}';
-        box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-area"><canvas width="240" height="120"></canvas></div><div class="map-info" aria-live="polite">Loading...</div>';
+        box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-area"><svg viewBox="0 0 360 180"></svg><div class="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Reset view">⟲</button></div></div><div class="map-info" aria-live="polite">Loading...</div>';
         box.querySelector("header button").onclick = () => box.close();
         box.addEventListener("close", () => box.remove());
         document.body.append(box);
@@ -73,20 +148,20 @@
             info.append(document.createElement("br"), button);
         };
         try {
-            await drawLand(area.querySelector("canvas"));
+            const svg = area.querySelector("svg");
+            await drawWorld(svg);
+            const update = panZoom(svg, area.querySelector(".map-zoom"));
             const pins = await api("GET");
             pins.forEach(pin => {
-                const dot = document.createElement("button");
-                dot.type = "button";
-                dot.className = "map-pin";
-                dot.style.left = (pin.lon + 180) / 3.6 + "%";
-                dot.style.top = (90 - pin.lat) / 1.8 + "%";
-                dot.setAttribute("aria-label", pin.name);
+                const dot = make("circle", { cx: pin.lon + 180, cy: 90 - pin.lat, r: 2,
+                    class: "map-pin", tabindex: 0, role: "button", "aria-label": pin.name });
+                dot.onkeydown = event => { if (event.key === "Enter") dot.onclick(); };
                 dot.onclick = () => {
                     info.textContent = `${pin.name} · ${pin.country} · joined ${pin.date}`;
                 };
-                area.append(dot);
+                svg.append(dot);
             });
+            update();
             info.textContent = `${pins.length} on the map. Click a pin.`;
             action("Add / update my pin", () => { box.close(); invite(); });
             action("Remove my pin", async () => {
@@ -134,5 +209,5 @@
     if (window.tashRestore) window.tashRestore.map = () => (openMap(), document.querySelector(".mapwin"));
 
     // Ask new visitors once, and only if the map is actually working
-    if (!remembered()) api("GET").then(invite).catch(() => {});
+    if (!remembered() && document.querySelector(".nav-links")) api("GET").then(invite).catch(() => {});
 })();

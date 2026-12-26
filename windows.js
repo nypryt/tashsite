@@ -28,7 +28,7 @@
     window.tashRestore = {};
     const KEY = "tash-windows";
     addEventListener("pagehide", () => {
-        const open = [...document.querySelectorAll("dialog[open][data-restore]")].map(win => ({
+        const open = [...document.querySelectorAll("dialog[open][data-restore], .term[data-restore][style], .term.min, .term.max")].map(win => ({
             data: JSON.parse(win.dataset.restore),
             state: win.tashState?.(),
             style: win.getAttribute("style"),
@@ -40,6 +40,36 @@
     addEventListener("load", () => {
         let saved = [];
         try { saved = JSON.parse(sessionStorage.getItem(KEY)) || []; } catch {}
+        // Rebuild a page terminal on a page that doesn't have it
+        const float = (kind, title, inside) => {
+            const box = document.createElement("dialog");
+            box.className = "term setup";
+            box.dataset.restore = JSON.stringify({ kind });
+            box.innerHTML = '<div class="term-bar"><span></span><button type="button" aria-label="Close">X</button></div>';
+            box.querySelector("span").textContent = title;
+            box.querySelector("button").onclick = () => box.remove();
+            box.append(inside);
+            document.body.append(box);
+            box.show();
+            return box;
+        };
+        window.tashRestore.demo = () => {
+            const own = document.querySelector('.hero .term');
+            if (own) return own;
+            const frame = document.createElement("iframe");
+            frame.src = "/demo.html";
+            frame.title = "Tash demo";
+            frame.style.cssText = "width:100%;height:340px;border:0";
+            return float("demo", "TASH demo", frame);
+        };
+        window.tashRestore.notfound = data => {
+            const own = document.querySelector('main > .term');
+            if (own) return own;
+            const text = document.createElement("pre");
+            text.style.cssText = "padding:16px;margin:0;white-space:pre-wrap";
+            text.textContent = "> that page was not found";
+            return float("notfound", "TASH — page not found", text);
+        };
         saved.forEach(item => {
             const win = window.tashRestore[item.data.kind]?.(item.data, item.state);
             if (!win) return;
@@ -64,6 +94,8 @@
         const bar = win.querySelector(":scope > .term-bar, :scope > header, :scope > .bar");
         if (!bar || bar.classList.contains("win-bar")) return;
         win.classList.add("win");
+        if (!win.dataset.restore && !win.matches("dialog"))
+            win.dataset.restore = JSON.stringify({ kind: win.closest(".hero") ? "demo" : "notfound" });
         bar.classList.add("win-bar");
 
         const close = bar.querySelector('button[aria-label="Close"]');
@@ -94,8 +126,8 @@
             // Keep the title bar on screen so the window can't get lost
             const box = bar.getBoundingClientRect();
             let nx = event.clientX - start[0], ny = event.clientY - start[1];
-            nx = Math.max(x - box.right + 80, Math.min(nx, x + innerWidth - box.left - 80));
-            ny = Math.max(y - box.top, Math.min(ny, y + innerHeight - box.bottom));
+            nx = Math.max(x - box.right + 32, Math.min(nx, x + innerWidth - box.left - 32));
+            ny = Math.max(y - box.top, Math.min(ny, y + innerHeight - box.top - 24));
             x = nx;
             y = ny;
             win.style.transform = `translate(${x}px, ${y}px)`;
