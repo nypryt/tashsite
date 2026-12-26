@@ -17,19 +17,13 @@ h1 {
     font: 700 clamp(100px, 30vw, 200px)/1 "Chakra Petch", sans-serif;
     color: #a78bfa; text-shadow: 8px 8px 0 #3b2b73;
 }
-h1:hover { animation: glitch .25s steps(2) infinite; }
-@keyframes glitch {
-    25% { transform: translate(-5px, 3px); text-shadow: 8px 0 #7ee0ae; }
-    75% { transform: translate(5px, -3px); text-shadow: -8px 0 #8b5cf6; }
-}
 .term {
     margin: 24px 0 32px; text-align: left; background: #09090d;
     border: 2px solid #8b5cf6; box-shadow: 10px 10px 0 #3b2b73;
 }
 .bar { background: #8b5cf6; padding: 6px 14px; font-weight: 700; }
 pre { padding: 18px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; min-height: 150px; }
-pre::after { content: "█"; color: #a78bfa; animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
+pre::after { content: "█"; color: #a78bfa; }
 a {
     display: inline-block; margin: 6px; padding: 12px 22px; color: #fff; text-decoration: none;
     font: 700 14px "Chakra Petch", sans-serif; background: #18181f;
@@ -37,7 +31,6 @@ a {
 }
 a.primary { background: #8b5cf6; }
 a:hover, a:focus-visible { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 #a78bfa; }
-@media (prefers-reduced-motion: reduce) { h1:hover, pre::after { animation: none; } }
 </style>
 </head>
 <body>
