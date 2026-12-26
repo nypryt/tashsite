@@ -16,17 +16,31 @@
     .map-zoom button { width: 30px; height: 30px; background: #18181f; color: #fff; border: 2px solid #8b5cf6; }
     .mapwin:is(.max, .sized) .map-area { flex: 1 1 0; min-height: 0; }
     .mapwin:is(.max, .sized) svg { height: 100%; aspect-ratio: auto; }
+    .map-node { margin: 0 12px 12px; padding: 8px 12px; max-height: 140px; overflow-y: auto; border: 2px solid #7ee0ae; overflow-wrap: anywhere; }
+    .map-node[hidden] { display: none; }
+    .mapwin text { fill: #000; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
     .map-info { padding: 0 12px 12px; min-height: 2.5em; }
     .map-info button, .invite .actions button { padding: 6px 12px; margin: 8px 8px 0 0; background: #18181f; color: #fff; border: 2px solid #8b5cf6; }
     .invite { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: min(330px, calc(100vw - 32px)); background: #09090d; color: #eeeef5; border: 2px solid #8b5cf6; box-shadow: 6px 6px 0 #2a2140; font: 13px/1.6 monospace; }
     .invite div { padding: 12px; }
-    .invite input { width: 100%; margin-top: 8px; padding: 6px; font: inherit; font-size: 16px; background: #18181f; color: #fff; border: 2px solid #30303c; }`;
+    .invite input { box-sizing: border-box; width: 100%; margin-top: 8px; padding: 6px; font: inherit; font-size: 16px; background: #18181f; color: #fff; border: 2px solid #30303c; }`;
     document.head.append(style);
 
     const remember = value => { try { localStorage.setItem("tash-map", value); } catch {} };
     const remembered = () => { try { return localStorage.getItem("tash-map"); } catch { return null; } };
 
+    function visitorId() {
+        let id = null;
+        try { id = localStorage.getItem("tash-map-id"); } catch {}
+        if (!id) {
+            id = crypto.randomUUID();
+            try { localStorage.setItem("tash-map-id", id); } catch {}
+        }
+        return id;
+    }
+
     async function api(method, body) {
+        if (method !== "GET") body = { ...body, id: visitorId() };
         const response = await fetch("/api/pins", { method, body: body && JSON.stringify(body) });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "The map is unavailable right now.");
@@ -49,6 +63,26 @@
         return element;
     };
 
+    // Some outlines (Russia, Fiji) cross the 180° line. Keep them continuous,
+    // and draw a second copy so the other half appears on the far side
+    function ringPath(ring) {
+        let offset = 0;
+        const points = ring.map(([lon, lat], i) => {
+            const jump = i ? lon - ring[i - 1][0] : 0;
+            if (jump > 180) offset -= 360;
+            if (jump < -180) offset += 360;
+            return [lon + offset, lat];
+        });
+        // Antarctica circles the pole, so its original outline is already right
+        const around = Math.abs(points[points.length - 1][0] - points[0][0]) > 180;
+        const line = around ? ring : points;
+        const draw = shift => "M" + line.map(([lon, lat]) =>
+            `${(lon + 180 + shift).toFixed(2)},${(90 - lat).toFixed(2)}`).join("L") + "Z";
+        const lons = line.map(p => p[0]);
+        return draw(0) + (Math.max(...lons) > 180 ? draw(-360) : "") +
+            (Math.min(...lons) < -180 ? draw(360) : "");
+    }
+
     async function drawWorld(svg) {
         if (!window.topojson) await script(CDN + "topojson-client@3.1.0/dist/topojson-client.min.js");
         const world = await (await fetch(CDN + "world-atlas@2.0.2/countries-50m.json")).json();
@@ -56,8 +90,7 @@
             const g = country.geometry;
             if (!g) return;
             const polygons = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
-            const d = polygons.flat().map(ring =>
-                "M" + ring.map(([lon, lat]) => `${(lon + 180).toFixed(2)},${(90 - lat).toFixed(2)}`).join("L") + "Z").join("");
+            const d = polygons.flat().map(ringPath).join("");
             const path = make("path", { d, "fill-rule": "evenodd" });
             const title = make("title", {});
             title.textContent = country.properties.name;
@@ -76,8 +109,9 @@
             view.y = Math.min(180 - view.w / 2, Math.max(0, view.y));
             svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.w / 2}`);
             // Keep pins the same size on screen
-            const r = 6 * view.w / (svg.clientWidth || 800);
-            svg.querySelectorAll("circle").forEach(c => c.setAttribute("r", r));
+            const unit = view.w / (svg.clientWidth || 800);
+            svg.querySelectorAll("circle").forEach(c => c.setAttribute("r", (c.dataset.count > 1 ? 10 : 6) * unit));
+            svg.querySelectorAll("text").forEach(t => t.style.fontSize = 12 * unit + "px");
         }
         function zoom(factor, at) {
             const next = Math.min(360, Math.max(8, view.w * factor)), k = next / view.w;
@@ -133,7 +167,7 @@
         const box = document.createElement("dialog");
         box.className = "mapwin";
         box.dataset.restore = '{"kind":"map"}';
-        box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-area"><svg viewBox="0 0 360 180"></svg><div class="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Reset view">⟲</button></div></div><div class="map-info" aria-live="polite">Loading...</div>';
+        box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-area"><svg viewBox="0 0 360 180"></svg><div class="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Reset view">⟲</button></div></div><div class="map-node" aria-live="polite" hidden></div><div class="map-info">Loading...</div>';
         box.querySelector("header button").onclick = () => box.close();
         box.addEventListener("close", () => box.remove());
         document.body.append(box);
@@ -152,14 +186,48 @@
             await drawWorld(svg);
             const update = panZoom(svg, area.querySelector(".map-zoom"));
             const pins = await api("GET");
+            // People in the same area share one marker
+            const areas = new Map();
             pins.forEach(pin => {
-                const dot = make("circle", { cx: pin.lon + 180, cy: 90 - pin.lat, r: 2,
-                    class: "map-pin", tabindex: 0, role: "button", "aria-label": pin.name });
-                dot.onkeydown = event => { if (event.key === "Enter") dot.onclick(); };
-                dot.onclick = () => {
-                    info.textContent = `${pin.name} · ${pin.country} · joined ${pin.date}`;
-                };
+                const key = pin.lat + "," + pin.lon;
+                areas.set(key, [...(areas.get(key) || []), pin]);
+            });
+            const node = box.querySelector(".map-node");
+            let timer;
+            const hideLater = () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => { node.hidden = true; }, 3000);
+            };
+            // Stays while the mouse is on it, so long lists can be read
+            node.onpointerenter = () => clearTimeout(timer);
+            node.onpointerleave = hideLater;
+            const show = people => {
+                node.replaceChildren(...[
+                    people.length > 1 ? `${people.length} people in this area` : null,
+                    ...people.map(p => `${p.name} · ${p.country} · joined ${p.date}` + (p.note ? `\n“${p.note}”` : ""))
+                ].filter(Boolean).map(text => {
+                    const line = document.createElement("div");
+                    line.style.whiteSpace = "pre-wrap";
+                    line.textContent = text;
+                    return line;
+                }));
+                node.hidden = false;
+                node.scrollTop = 0;
+                hideLater();
+            };
+            areas.forEach(people => {
+                const at = { x: people[0].lon + 180, y: 90 - people[0].lat };
+                const dot = make("circle", { cx: at.x, cy: at.y, r: 2, class: "map-pin", tabindex: 0,
+                    role: "button", "aria-label": people.map(p => p.name).join(", ") });
+                dot.dataset.count = people.length;
+                dot.onclick = () => show(people);
+                dot.onkeydown = event => { if (event.key === "Enter") show(people); };
                 svg.append(dot);
+                if (people.length > 1) {
+                    const label = make("text", at);
+                    label.textContent = people.length;
+                    svg.append(label);
+                }
             });
             update();
             info.textContent = `${pins.length} on the map. Click a pin.`;
@@ -179,8 +247,9 @@
         card.className = "invite";
         card.style.padding = "0";
         card.innerHTML = `<header><span>PING! New node found</span></header><div>
-            Want to appear on the visitor map? Everyone can see your name and a rough area (about 100 km).
+            Want to appear on the visitor map? Everyone can see your name, note and a rough area (about 100 km).
             <input maxlength="20" placeholder="Name (optional)" aria-label="Name (optional)">
+            <input maxlength="100" placeholder="Note for the world (optional)" aria-label="Note (optional)">
             <span class="actions"><button type="button">Put me on the map</button><button type="button">No thanks</button></span>
             <p></p></div>`;
         const [yes, no] = card.querySelectorAll("button");
@@ -189,7 +258,8 @@
         yes.onclick = async () => {
             yes.disabled = true;
             try {
-                await api("POST", { name: card.querySelector("input").value });
+                const [name, note] = [...card.querySelectorAll("input")].map(input => input.value);
+                await api("POST", { name, note });
                 remember("yes");
                 card.remove();
                 openMap();
