@@ -43,7 +43,7 @@
         return [["Open a terminal in your downloads folder and run:", `.\\${file}`]];
     }
 
-    function open(title, list) {
+    function open(title, list, action) {
         document.getElementById("setup")?.remove();
         const box = document.createElement("dialog");
         box.id = "setup";
@@ -65,12 +65,39 @@
                 body.append(pre);
             }
         });
+        if (action) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "button";
+            button.textContent = action.label;
+            button.onclick = () => { box.close(); action.run(); };
+            body.append(button);
+        }
         document.body.append(box);
         box.showModal();
     }
 
+    const ios = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+    const OLD = "https://github.com/nypryt/Tash-Old/releases/download/V.1.1.2/";
+
+    const termux = () => open("TASH on Android (Termux)", [
+        ["On phones, only the Ancient version can be installed, using Termux. Get Termux from F-Droid, then run:", "pkg update\npkg install curl"],
+        ["Check your processor. These steps need aarch64:", "uname -m"],
+        ["Download Tash V.1.1.2 and run it:", `curl -L -o tash ${OLD}tash_portable_linuxarm.elf\nchmod +x tash\n./tash`],
+        ["If uname showed x86_64, use tash_portable_linux64.elf instead. 32-bit phones are not supported."],
+        ["Modern Tash uses the Tailscale command line to link devices. It isn’t built into Tash, and unrooted Termux can’t use it with the Android app, so we don’t offer modern Tash on mobile yet. We will try."],
+        ["Ancient Tash is no longer updated and some Tailscale features are limited. Install the Tailscale Android app if you want networking."]
+    ], {
+        label: "SHOW ANCIENT DOWNLOADS",
+        run: () => {
+            selectOS("linux");
+            document.querySelector('[data-channel="ancient"]').click();
+            document.getElementById("downloads").scrollIntoView();
+        }
+    });
+
     const unavailable = () => open("TASH — unavailable",
-        [["Sorry, Tash is unavailable on mobile. Visit this page on a Windows, Linux, macOS or FreeBSD computer."]]);
+        [["Sorry, Tash is unavailable on iPhone and iPad. On Android, the Ancient version runs in Termux. Modern Tash needs a computer."]]);
 
     document.addEventListener("click", event => {
         const link = event.target.closest("a");
@@ -78,8 +105,10 @@
         const isFile = link.href.includes("/releases/download/");
 
         if (mobile && (isFile || link.id === "hero-download")) {
-            event.preventDefault();
-            unavailable();
+            // Android may download the Ancient Linux files
+            const works = !ios && /Tash-Old\/.*linux(arm|64)\.elf$/.test(link.href);
+            if (!works) event.preventDefault();
+            ios ? unavailable() : termux();
             return;
         }
         if (!isFile || link.href.endsWith("SHA256SUMS")) return;
@@ -91,6 +120,8 @@
 
     if (mobile) {
         const button = document.getElementById("hero-download");
-        button.textContent = "UNAVAILABLE ON MOBILE";
+        button.textContent = ios
+            ? "UNAVAILABLE ON MOBILE"
+            : "ANDROID: ANCIENT ONLY (TERMUX)";
     }
 })();
