@@ -8,6 +8,16 @@
     window.tashMobile = mobile;
 
     function steps(file) {
+        // Tash-Old files. Their .dmg files are plain programs, not disk images
+        if (/^tash(installer|_portable)_/.test(file)) {
+            if (file.endsWith(".exe")) return [
+                ["Open the downloaded file and follow what it asks."]];
+            const list = [["This is a program, so run it from a terminal in your downloads folder:", `chmod +x ${file}\n./${file}`]];
+            if (file.endsWith(".dmg"))
+                list.push(["Don’t double-click it. If macOS blocks it and you trust it, run:", `xattr -d com.apple.quarantine ${file}`]);
+            return list;
+        }
+
         const unix = file.match(/_(linux|darwin|freebsd)_/)?.[1];
 
         if (/_setup\.exe$/.test(file)) return [
