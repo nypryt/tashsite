@@ -3,15 +3,17 @@
     const CDN = "https://cdn.jsdelivr.net/npm/";
     const style = document.createElement("style");
     style.textContent = `
-    .mapwin { width: min(820px, 94vw); padding: 0; background: #09090d; color: #eeeef5; border: 2px solid #8b5cf6; font: 13px monospace; }
+    dialog.mapwin { width: min(820px, 94vw); padding: 0; background: #09090d; color: #eeeef5; border: 2px solid #8b5cf6; font: 13px monospace; }
     .mapwin header, .invite header { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #8b5cf6; color: #fff; font-weight: 700; }
     .mapwin button, .invite button { font: inherit; cursor: pointer; }
     .mapwin header button { background: none; color: #fff; border: 2px solid #fff; padding: 0 10px; }
     .map-area { position: relative; margin: 12px; }
-    dialog.mapwin svg { display: block; width: 100%; aspect-ratio: 2; background: #071019; touch-action: none; cursor: grab; }
+    .mapwin svg { display: block; width: 100%; aspect-ratio: 2; background: #071019; touch-action: none; cursor: grab; }
     .mapwin path { fill: #241d40; stroke: #8b7cc8; stroke-width: 0.7; vector-effect: non-scaling-stroke; }
     .mapwin path:hover { fill: #3b2b73; }
     .mapwin .map-pin { fill: #7ee0ae; stroke: #000; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
+    div.mapwin { border: 2px solid #8b5cf6; background: #09090d; color: #eeeef5; font: 13px monospace; box-shadow: 6px 6px 0 #2a2140; }
+    div.mapwin svg { touch-action: pan-y; }
     .map-zoom { position: absolute; top: 8px; right: 8px; display: grid; gap: 4px; }
     .map-zoom button { width: 30px; height: 30px; background: #18181f; color: #fff; border: 2px solid #8b5cf6; }
     .mapwin:is(.max, .sized) .map-area { flex: 1 1 0; min-height: 0; }
@@ -122,6 +124,8 @@
             update();
         }
         svg.addEventListener("wheel", event => {
+            // On the page itself, plain scrolling must still scroll the page
+            if (!svg.closest("dialog") && !event.ctrlKey) return;
             event.preventDefault();
             zoom(event.deltaY > 0 ? 1.25 : 0.8, point(event.clientX, event.clientY));
         }, { passive: false });
@@ -162,16 +166,22 @@
         return update;
     }
 
-    async function openMap() {
-        document.querySelector(".mapwin")?.remove();
-        const box = document.createElement("dialog");
+    // With a host the map is part of the page, without one it is a window
+    async function openMap(host) {
+        (host || document).querySelector(host ? ".mapwin" : "dialog.mapwin")?.remove();
+        const box = document.createElement(host ? "div" : "dialog");
         box.className = "mapwin";
-        box.dataset.restore = '{"kind":"map"}';
+        if (!host) box.dataset.restore = '{"kind":"map"}';
         box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-area"><svg viewBox="0 0 360 180"></svg><div class="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Reset view">⟲</button></div></div><div class="map-node" aria-live="polite" hidden></div><div class="map-info">Loading...</div>';
-        box.querySelector("header button").onclick = () => box.close();
-        box.addEventListener("close", () => box.remove());
-        document.body.append(box);
-        box.showModal();
+        if (host) {
+            box.querySelector("header").remove();
+            host.append(box);
+        } else {
+            box.querySelector("header button").onclick = () => box.close();
+            box.addEventListener("close", () => box.remove());
+            document.body.append(box);
+            box.showModal();
+        }
 
         const area = box.querySelector(".map-area"), info = box.querySelector(".map-info");
         const action = (label, run) => {
@@ -231,7 +241,7 @@
             });
             update();
             info.textContent = `${pins.length} on the map. Click a pin.`;
-            action("Add / update my pin", () => { box.close(); invite(); });
+            action("Add / update my pin", () => { if (!host) box.close(); invite(); });
             action("Remove my pin", async () => {
                 try { await api("DELETE"); remember("no"); info.textContent = "Removed. It can take a minute to disappear."; }
                 catch (error) { info.textContent = error.message; }
@@ -262,7 +272,7 @@
                 await api("POST", { name, note });
                 remember("yes");
                 card.remove();
-                openMap();
+                refresh();
             } catch (error) {
                 note.textContent = error.message;
                 yes.disabled = false;
@@ -271,12 +281,30 @@
         document.body.append(card);
     }
 
+    // The map sits on the page, under the release notes
+    let host = null;
+    const notes = document.getElementById("release-notes");
+    if (notes) {
+        const section = document.createElement("section");
+        section.id = "map";
+        section.innerHTML = '<div class="container"><div class="section-label">05 / COMMUNITY</div><h2>Who’s here</h2><p class="section-description">Drag to pan. Use + and − or Ctrl + scroll to zoom. Click a marker.</p></div>';
+        notes.after(section);
+        host = section.firstElementChild;
+    }
+    const refresh = () => openMap(host);
+
     const link = document.createElement("a");
     link.href = "#map";
     link.textContent = "Map";
-    link.onclick = event => { event.preventDefault(); openMap(); };
+    link.onclick = event => {
+        event.preventDefault();
+        if (host) host.parentElement.scrollIntoView();
+        else openMap();
+    };
     document.querySelector(".nav-links")?.append(link);
-    if (window.tashRestore) window.tashRestore.map = () => (openMap(), document.querySelector(".mapwin"));
+    if (window.tashRestore) window.tashRestore.map = () => (openMap(), document.querySelector("dialog.mapwin"));
+
+    if (host) openMap(host);
 
     // Ask new visitors once, and only if the map is actually working
     if (!remembered() && document.querySelector(".nav-links")) api("GET").then(invite).catch(() => {});
