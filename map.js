@@ -41,6 +41,10 @@
         return id;
     }
 
+    // This browser remembers its own pin
+    const saveMine = pin => { try { localStorage.setItem("tash-map-pin", JSON.stringify(pin)); } catch {} };
+    const mine = () => { try { return JSON.parse(localStorage.getItem("tash-map-pin")); } catch { return null; } };
+
     async function api(method, body) {
         if (method !== "GET") body = { ...body, id: visitorId() };
         const response = await fetch("/api/pins", { method, body: body && JSON.stringify(body) });
@@ -195,7 +199,11 @@
             const svg = area.querySelector("svg");
             await drawWorld(svg);
             const update = panZoom(svg, area.querySelector(".map-zoom"));
-            const pins = await api("GET");
+            // Storage can lag by a minute, so trust the saved copy of our own pin
+            const own = mine();
+            const pins = (await api("GET")).filter(p => p.pid !== own?.pid || !own);
+            if (own?.pid && !own.removed) pins.push(own);
+            const isOwn = p => Boolean(own?.pid) && p.pid === own.pid;
             // People in the same area share one marker
             const areas = new Map();
             pins.forEach(pin => {
@@ -214,11 +222,13 @@
             const show = people => {
                 node.replaceChildren(...[
                     people.length > 1 ? `${people.length} people in this area` : null,
-                    ...people.map(p => `${p.name} · ${p.country} · joined ${p.date}` + (p.note ? `\n“${p.note}”` : ""))
-                ].filter(Boolean).map(text => {
+                    ...[...people].sort((a, b) => isOwn(b) - isOwn(a)).map(p => ({ own: isOwn(p),
+                        text: `${isOwn(p) ? "> " : ""}${p.name} · ${p.country} · joined ${p.date}` + (p.note ? `\n“${p.note}”` : "") }))
+                ].filter(Boolean).map(entry => {
                     const line = document.createElement("div");
                     line.style.whiteSpace = "pre-wrap";
-                    line.textContent = text;
+                    line.textContent = entry.text ?? entry;
+                    if (entry.own) line.style.color = "#ff9f43";
                     return line;
                 }));
                 node.hidden = false;
@@ -230,6 +240,7 @@
                 const dot = make("circle", { cx: at.x, cy: at.y, r: 2, class: "map-pin", tabindex: 0,
                     role: "button", "aria-label": people.map(p => p.name).join(", ") });
                 dot.dataset.count = people.length;
+                if (people.some(isOwn)) dot.style.fill = "#ff9f43";
                 dot.onclick = () => show(people);
                 dot.onkeydown = event => { if (event.key === "Enter") show(people); };
                 svg.append(dot);
@@ -243,7 +254,12 @@
             info.textContent = `${pins.length} on the map. Click a pin.`;
             action("Add / update my pin", () => { if (!host) box.close(); invite(); });
             action("Remove my pin", async () => {
-                try { await api("DELETE"); remember("no"); info.textContent = "Removed. It can take a minute to disappear."; }
+                try {
+                    await api("DELETE");
+                    remember("no");
+                    saveMine({ pid: mine()?.pid, removed: true });
+                    openMap(host);
+                }
                 catch (error) { info.textContent = error.message; }
             });
         } catch (error) {
@@ -269,7 +285,7 @@
             yes.disabled = true;
             try {
                 const [name, note] = [...card.querySelectorAll("input")].map(input => input.value);
-                await api("POST", { name, note });
+                saveMine(await api("POST", { name, note }));
                 remember("yes");
                 card.remove();
                 refresh();
