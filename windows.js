@@ -123,7 +123,7 @@
         };
         const pin = document.createElement("button");
         pin.type = "button";
-        pin.textContent = "📌";
+        pin.textContent = "[P]";
         pin.setAttribute("aria-label", "Pin window");
         pin.onclick = event => {
             event.stopPropagation();
