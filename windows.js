@@ -1,6 +1,35 @@
 // Makes every window draggable, minimisable and full screen
 (() => {
+    // Site mode: "pro", "normal" (default) or "fun"
+    let mode = "normal";
+    try { mode = localStorage.getItem("tash-mode") || mode; } catch {}
+    window.tashMode = mode;
+    const fun = mode === "fun";
     if (window !== window.top) return; // not inside the Snake or demo frames
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const menu = document.createElement("select");
+        menu.id = "mode";
+        menu.setAttribute("aria-label", "Site theme");
+        [["pro", "Professional Theme"], ["normal", "Normal"], ["fun", "Fun Theme"]]
+            .forEach(([value, label]) => menu.add(new Option(label, value, false, value === mode)));
+        menu.onchange = () => {
+            try {
+                localStorage.setItem("tash-mode", menu.value);
+                sessionStorage.removeItem("tash-windows");
+            } catch {}
+            window.tashSwitching = true; // don't save open windows on the way out
+            location.reload();
+        };
+        const links = document.querySelector(".nav-links");
+        if (links) {
+            links.style.cssText += "flex-wrap:wrap;align-items:center";
+            links.append(menu);
+        } else {
+            menu.style.cssText = "position:fixed;top:12px;right:12px;z-index:60";
+            document.body.append(menu);
+        }
+    });
 
     // Open dialogs as normal floating windows, so the page stays usable
     HTMLDialogElement.prototype.showModal = function () { this.show(); };
@@ -27,6 +56,7 @@
     /* page terminals stay under the nav bar, unless full screen */
     .term.win:not(dialog):not(.max):not(.min) { z-index: auto !important; }
     .term.win.max { z-index: 100 !important; }
+    #mode { order: 99; margin-left: auto; font: 700 12px monospace; background: #18181f; color: #eeeef5; border: 2px solid #8b5cf6; box-shadow: 4px 4px 0 #2a2140; padding: 6px 8px; cursor: pointer; }
     .win-grip { align-self: flex-end; flex-shrink: 0; display: block; margin: auto 0 0 auto; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #8b5cf6 50%); }
     .win:is(.min, .max) > .win-grip { display: none !important; }`;
     document.head.append(style);
@@ -40,6 +70,7 @@
         try { return JSON.parse(sessionStorage.getItem(KEY)) || []; } catch { return []; }
     };
     addEventListener("pagehide", () => {
+        if (!fun || window.tashSwitching) return; // windows only follow in Fun
         const open = [...document.querySelectorAll("dialog[open][data-restore], .term[data-restore][style], .term.min, .term.max, .term.pinned")].map(win => ({
             data: JSON.parse(win.dataset.restore),
             state: win.tashState?.(),
@@ -53,7 +84,7 @@
         try { sessionStorage.setItem(KEY, JSON.stringify([...elsewhere, ...open])); } catch {}
     });
     addEventListener("load", () => {
-        const saved = stored().filter(item => !item.page || item.page === here());
+        const saved = !fun ? [] : stored().filter(item => !item.page || item.page === here());
         // Rebuild a page terminal on a page that doesn't have it
         const float = (kind, title, inside) => {
             const box = document.createElement("dialog");
@@ -137,14 +168,15 @@
             const on = win.classList.toggle("pinned");
             pin.setAttribute("aria-pressed", on);
         };
-        bar.insertBefore(pin, close);
+        if (fun) bar.insertBefore(pin, close);
         // The "page not found" terminal starts pinned
-        if (win.matches("main > .term")) {
+        if (fun && win.matches("main > .term")) {
             win.classList.add("pinned");
             pin.setAttribute("aria-pressed", "true");
         }
-        button("_", "Minimise", "min");
-        button("□", "Full screen", "max");
+        if (fun) button("_", "Minimise", "min");
+        // Outside Fun, only the Tash demo can go full screen
+        if (fun || win.matches(".hero .term")) button("□", "Full screen", "max");
 
         let x = Number(win.dataset.x) || 0, y = Number(win.dataset.y) || 0, start = null;
         bar.addEventListener("pointerdown", event => {
@@ -171,7 +203,7 @@
         const grip = document.createElement("div");
         grip.className = "win-grip";
         grip.title = "Drag to resize";
-        win.append(grip);
+        if (fun) win.append(grip);
 
         let size = null;
         grip.addEventListener("pointerdown", event => {

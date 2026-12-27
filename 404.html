@@ -133,6 +133,7 @@ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     }
     const turn = to => { if (to[0] !== -dir[0] || to[1] !== -dir[1]) next = to; };
     function enter(char) {
+        if (window.tashMode === "pro") return;
         typed = (typed + char).slice(-3);
         if (egg.open && armed && typed === "404") {
             typed = "";

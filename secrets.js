@@ -1,5 +1,6 @@
 // Hidden commands, shared by index.html and 404.html
 (() => {
+    if (window.tashMode === "pro") return; // no easter eggs in Professional
     const root = document.documentElement;
     const themes = {
         // name: [background, panel, accent, accent2, text, muted, border]
@@ -48,13 +49,15 @@
             const links = document.querySelector(".nav-links");
             if (links) links.append(revert);
             else {
-                revert.style.cssText = "position:fixed;top:12px;right:12px";
+                revert.style.cssText = "position:fixed;top:56px;right:12px";
                 document.body.append(revert);
             }
         }
         try { localStorage.setItem("tash-theme", colors ? name : ""); } catch {}
     }
-    try { apply(localStorage.getItem("tash-theme")); } catch {}
+    // Unlocked themes reach the main page only in Fun
+    if (window.tashMode === "fun" || !document.getElementById("hero-download"))
+        try { apply(localStorage.getItem("tash-theme")); } catch {}
 
     // Secrets can only be summoned on the 404 page. Open windows still follow
     const canSummon = !document.getElementById("hero-download");
@@ -512,6 +515,7 @@
 
 // Extra easter eggs. Summoned on the 404 page only, nothing flashes
 (() => {
+    if (window.tashMode === "pro") return;
     const pick = list => list[Math.random() * list.length | 0];
     const fortunes = ["It works on my machine.", "The bug is in the file you didn’t check.",
         "Commit now, regret later.", "Your next git push will need a pull first.",

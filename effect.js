@@ -81,7 +81,7 @@
         let theme = 0;
         const syncTheme = () => {
             let want = 0;
-            try { want = Number(localStorage.getItem("tash-demo-theme")) || 0; } catch {}
+            try { if (window.tashMode !== "pro") want = Number(localStorage.getItem("tash-demo-theme")) || 0; } catch {}
             for (; theme !== want % 6; theme = (theme + 1) % 6) window.tashKey("t");
         };
         addEventListener("tash-theme", syncTheme);
