@@ -36,6 +36,9 @@
         html[data-mode="furry"] .mapwin path { fill: #fffafd; stroke: #e0559c; }
         html[data-mode="furry"] .mapwin path:hover { fill: #ffc2e2; }
         html[data-mode="furry"] .map-count { color: #c2367f; }
+        /* hover stays pink */
+        html[data-mode="furry"] :is(.asset, .os-card, .feature, .button:not(.primary)):hover { background: #ffc2e2 !important; color: #4a1636 !important; border-color: #e0559c !important; }
+        html[data-mode="furry"] .asset:hover { box-shadow: inset 6px 0 0 #e0559c !important; }
         /* cats */
         html[data-mode="furry"] :is(.feature, .os-card, .download-panel)::before { content: "/\\\\_/\\\\  =^.^="; display: block; white-space: pre; font: 700 12px monospace; color: #e0559c; }
         .kitty { position: fixed; z-index: 30; margin: 0; font: 700 13px/1.15 monospace; color: #c2367f; pointer-events: none; white-space: pre; background: none !important; }
