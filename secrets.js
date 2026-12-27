@@ -398,10 +398,38 @@
         if (!saved) term.focus();
     }
 
+    // Konami on phones: swipe the same directions, then tap twice for B and A
+    let touch = null, swipes = [];
+    const code = "UUDDLRLRTT";
+    canSummon && document.addEventListener("touchstart", e => {
+        touch = [e.touches[0].clientX, e.touches[0].clientY];
+    }, { passive: true });
+    canSummon && document.addEventListener("touchend", e => {
+        if (!touch || busy()) return;
+        const x = e.changedTouches[0].clientX - touch[0], y = e.changedTouches[0].clientY - touch[1];
+        const move = Math.max(Math.abs(x), Math.abs(y)) < 30 ? "T"
+            : Math.abs(x) > Math.abs(y) ? (x > 0 ? "R" : "L") : (y > 0 ? "D" : "U");
+        swipes = [...swipes, move].slice(-code.length);
+        if (swipes.join("") === code) {
+            swipes = [];
+            document.activeElement?.blur();
+            picker();
+        }
+    });
+    if (canSummon) document.body.style.touchAction = "none";
+
+    // Themes of the real Tash, in the order its "t" key cycles through them
+    const tashThemes = ["aurora", "nord", "gruvbox", "dracula", "solarized", "mono"];
+    const setTashTheme = name => {
+        try { localStorage.setItem("tash-demo-theme", tashThemes.indexOf(name)); } catch {}
+        dispatchEvent(new Event("tash-theme"));
+    };
+
     function picker() {
-        const out = open("KONAMI UNLOCKED", "Choose a theme:",
+        const out = open("KONAMI UNLOCKED", "Site theme, or the theme of the Tash demo:",
         [...Object.keys(themes).map(n => [n.toUpperCase(), () => apply(n)]),
-         ["DEFAULT", () => apply(null)]]);
+         ["DEFAULT", () => apply(null)],
+         ...tashThemes.map(n => ["TASH DEMO: " + n, () => setTashTheme(n)])]);
         out.closest("dialog").dataset.restore = '{"kind":"picker"}';
     }
 
@@ -417,7 +445,6 @@
         else if (hit("tash")) open("TASH", logo);
         else if (hit("neofetch")) open("neofetch", neofetch());
         else if (hit("coffee")) open("coffee", coffee);
-        else if (hit("konami")) picker(); // for phones
         else if (hit("1337") || hit("hacker") || hit("binary") || /[01]{4}$/.test(typed)) apply("hacker");
         else found = false;
         if (found) typed = "";
