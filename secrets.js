@@ -371,13 +371,26 @@
             term.write("\b \b".repeat(line.length) + text);
             line = text;
         };
+        let playing = false; // an easter egg is animating
         term.onData(data => {
+            if (playing) return;
             if (data === "\r") {
                 term.write("\r\n");
                 const [name, ...args] = line.trim().split(/\s+/);
                 if (line.trim()) history.push(line);
                 at = history.length;
                 line = "";
+                const full = [name, ...args].join(" ");
+                if (window.tashEggs && Object.hasOwn(window.tashEggs, full)) {
+                    playing = true;
+                    Promise.resolve(window.tashEggs[full](term)).then(text => {
+                        say(text);
+                        playing = false;
+                        prompt();
+                    });
+                    return;
+                }
+                if (window.tashBro) say(["bro…", "be so fr rn 💀", "nah 😭", "🗿"][Math.random() * 4 | 0]);
                 if (Object.hasOwn(commands, name)) commands[name](...args);
                 else if (name) say(`${name}: command not found`);
                 if (!frame && box.open) prompt();
@@ -495,4 +508,145 @@
         document.body.append(input);
         footer.onclick = () => input.focus({ preventScroll: true });
     }
+})();
+
+// Extra easter eggs. Summoned on the 404 page only, nothing flashes
+(() => {
+    const pick = list => list[Math.random() * list.length | 0];
+    const fortunes = ["It works on my machine.", "The bug is in the file you didn’t check.",
+        "Commit now, regret later.", "Your next git push will need a pull first.",
+        "99 bugs in the code. Fix one. 127 bugs in the code."];
+    const disappointed = ["bro…", "bro really typed that 🥀", "be so fr rn 💀", "nah 😭", "🗿"];
+
+    function panel(title, text) {
+        const box = document.createElement("dialog");
+        box.className = "secret";
+        box.innerHTML = '<header><span></span><button type="button" aria-label="Close">X</button></header><pre style="white-space:pre-wrap"></pre>';
+        box.querySelector("span").textContent = title;
+        box.querySelector("pre").textContent = text;
+        box.querySelector("button").onclick = () => box.remove();
+        document.body.append(box);
+        box.showModal();
+    }
+
+    const fortune = () => "🔮 " + pick(fortunes);
+    const blame = () => "^deadbeef (you, the visitor, just now) 404: page not found\n\nBlame: 100% you 😭";
+    const ratio = () => `@tash_404 · now
+"this page definitely exists"
+♡ 3     ↻ 0     💬 1
+
+  @visitor · now
+  "no it doesn't 💀"
+  ♡ 48.2K   ↻ 9,001
+
+RATIO + L + page not found`;
+    const bro = () => {
+        window.tashBro = !window.tashBro;
+        return window.tashBro ? "bro mode ON 🥀 I’ll be judging you" : "bro mode off. we good ✌️";
+    };
+
+    function gravity() {
+        let stack = 0;
+        document.querySelectorAll("dialog[open]:not(.min):not(.max), main > .term, main > a, main > h1").forEach(el => {
+            const box = el.getBoundingClientRect();
+            const [, old = 0] = (el.style.translate || "").split(" ").map(parseFloat);
+            el.style.transition = "translate .7s cubic-bezier(.5,0,.8,1)";
+            el.style.translate = `0 ${old + innerHeight - box.bottom - (stack++ % 5) * 34}px`;
+            setTimeout(() => { el.style.transition = ""; }, 750);
+        });
+        return "gravity ON 🌍 (drag the windows back up, reload to reset)";
+    }
+
+    function sus() {
+        const target = pick([...document.querySelectorAll("main > a")]);
+        let escapes = 0;
+        const run = event => {
+            if (escapes >= 10) return;
+            event.preventDefault();
+            escapes++;
+            const box = target.getBoundingClientRect();
+            const [x = 0, y = 0] = (target.style.translate || "").split(" ").map(parseFloat);
+            const nx = 10 + Math.random() * Math.max(0, innerWidth - box.width - 20);
+            const ny = 10 + Math.random() * Math.max(0, innerHeight - box.height - 20);
+            target.style.transition = "translate .25s";
+            target.style.translate = `${x + nx - box.left}px ${y + ny - box.top}px`;
+        };
+        target.addEventListener("pointerenter", run);
+        target.addEventListener("pointerdown", run);
+        target.addEventListener("click", e => { if (escapes < 10) e.preventDefault(); });
+        return "one of these buttons is kinda sus 📮";
+    }
+
+    function grass() {
+        const field = document.createElement("button");
+        field.type = "button";
+        field.style.cssText = "position:fixed;inset:0;z-index:200;border:0;cursor:pointer;overflow:hidden;font:18px/1.2 monospace;color:#14532d;white-space:pre;background:linear-gradient(#bae6fd 55%,#86efac 55%);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:12vh 0 0";
+        const top = document.createElement("span");
+        top.textContent = "🌱 go outside fr 🌱\n(tap to come back)";
+        const lawn = document.createElement("span");
+        lawn.textContent = Array.from({ length: 12 }, () =>
+            Array.from({ length: 200 }, () => pick([" ", "\"", "\"", "ψ", "v", "'", " "])).join("")).join("\n");
+        field.append(top, lawn);
+        field.onclick = () => field.remove();
+        document.body.append(field);
+        return "touching grass…";
+    }
+
+    // Only exists in the sudo shell
+    function sl(term) {
+        const train = ["      ====        ________ ", "  _D _|  |_______/        \\", "   |(_)---  |   H\\________/", "   /     |  |   H  |  |    ", "  |______|__|___H__|__|____", "   (O)=(O)=(O)     (O)(O)  "];
+        return new Promise(resolve => {
+            let x = term.cols;
+            const timer = setInterval(() => {
+                x -= 2;
+                term.write("\x1b[2J\x1b[H\r\n" + train.map(row =>
+                    (" ".repeat(Math.max(0, x)) + row.slice(Math.max(0, -x))).slice(0, term.cols)).join("\r\n"));
+                if (x < -train[0].length) {
+                    clearInterval(timer);
+                    term.write("\x1b[2J\x1b[H");
+                    resolve("choo choo. you meant ls 🚂");
+                }
+            }, 60);
+        });
+    }
+
+    window.tashEggs = { sus, gravity, ratio, bro, fortune, sl, "git blame": blame, "touch grass": grass };
+
+    // The shell can follow you to the main page, but typing only works on the 404 page
+    if (document.getElementById("hero-download")) return;
+
+    // Typing on the page itself
+    let typed = "";
+    const type = c => {
+        typed = (typed + c.toLowerCase()).slice(-12);
+        const word = Object.keys(window.tashEggs).find(w => w !== "sl" && typed.endsWith(w));
+        if (!word) return;
+        typed = "";
+        const text = window.tashEggs[word]();
+        if (word !== "touch grass") panel(word, text);
+    };
+    const busy = () => document.querySelector("dialog[open]:not(.min)");
+    document.addEventListener("keydown", e => {
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !busy() && !e.target.matches("input, textarea")) type(e.key);
+    });
+    document.addEventListener("input", e => {
+        if (e.target.id === "code" && !busy()) [...e.target.value].forEach(type);
+    }, true);
+
+    // Falls asleep after 60 quiet seconds
+    let timer, zs;
+    const wake = () => {
+        zs?.remove();
+        zs = null;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            zs = document.createElement("div");
+            zs.textContent = "z Z z 😴";
+            zs.style.cssText = "position:fixed;top:12vh;right:12vw;z-index:40;font:700 34px monospace;color:#a78bfa;pointer-events:none";
+            document.body.append(zs);
+            zs.animate([{ translate: "0 0" }, { translate: "0 -18px" }], { duration: 2000, direction: "alternate", iterations: Infinity });
+        }, 60000);
+    };
+    ["keydown", "pointermove", "pointerdown", "scroll"].forEach(n => addEventListener(n, wake, { passive: true }));
+    wake();
 })();
