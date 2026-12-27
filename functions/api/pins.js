@@ -29,7 +29,6 @@ export async function onRequest({ request, env }) {
 
     if (request.method === "DELETE") {
         await env.PINS.delete(key);
-        await env.PINS.delete(network); // pin saved by the first version
         return json({ ok: true });
     }
     if (request.method !== "POST") return json({ error: "Not allowed" }, 405);
@@ -43,6 +42,7 @@ export async function onRequest({ request, env }) {
         return json({ error: "Too many pins from this network" }, 429);
 
     const pin = {
+        pid: await hash("public:" + key), // lets a browser recognise its own pin
         name: clean(body.name, 20) || "Anonymous",
         note: clean(body.note, 100),
         lat: Math.round(lat), // whole degrees: roughly 100 km, not your address
