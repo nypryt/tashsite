@@ -24,6 +24,9 @@
     .win.pinned .win-bar button[aria-label="Pin window"] { background: #7ee0ae; }
     .win.pinned [data-lockable] { opacity: .35; cursor: not-allowed; }
     .win.pinned > .win-grip { display: none !important; }
+    /* page terminals stay under the nav bar, unless full screen */
+    .term.win:not(dialog):not(.max):not(.min) { z-index: auto !important; }
+    .term.win.max { z-index: 100 !important; }
     .win-grip { align-self: flex-end; flex-shrink: 0; display: block; margin: auto 0 0 auto; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #8b5cf6 50%); }
     .win:is(.min, .max) > .win-grip { display: none !important; }`;
     document.head.append(style);
