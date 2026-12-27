@@ -4,7 +4,26 @@
     let mode = "normal";
     try { mode = localStorage.getItem("tash-mode") || mode; } catch {}
     window.tashMode = mode;
-    const fun = mode === "fun";
+    const fun = mode === "fun" || mode === "furry";
+    let uwu = mode === "furry";
+    try { uwu = uwu || localStorage.getItem("tash-uwu") === "1"; } catch {}
+
+    if (mode === "furry" && window === window.top) {
+        document.documentElement.dataset.mode = "furry";
+        const kitty = document.createElement("style");
+        kitty.textContent = `
+        html[data-mode="furry"]:not([data-secret]) { --bg: #fff0f7; --panel: #ffe0f0; --panel2: #ffd3ea; --border: #f2a6cf; --purple: #c2367f; --purple2: #e0559c; --text: #4a1636; --muted: #8a4a6e; --green: #9b2f91; }
+        html[data-mode="furry"]:not([data-secret]) :is(body, nav:not(.wiki-sidebar), .hero) { background-color: #fff0f7; color: #4a1636; }
+        html[data-mode="furry"] h1, html[data-mode="furry"] h2, html[data-mode="furry"] h3, html[data-mode="furry"] .button, html[data-mode="furry"] .logo { font-family: "Comic Sans MS", "Chalkboard SE", cursive; }
+        html[data-mode="furry"] h1 { color: #c2367f; text-shadow: 4px 4px 0 #ffc2e2; }
+        html[data-mode="furry"] h1::after { content: " =^.^="; }
+        html[data-mode="furry"] h2::before { content: "(=^-^=) "; }
+        html[data-mode="furry"] :is(.button, .os-card, .feature, .download-panel, .notes, .term, a.primary) { border-radius: 18px; box-shadow: 5px 5px 0 #f7b8da; }
+        html[data-mode="furry"] .os-card.active { background: #ffc2e2; }
+        html[data-mode="furry"] :is(.term, .secret, .mapwin) { color: #eeeef5; }
+        html[data-mode="furry"] body::after { content: "=^..^=  nya~"; position: fixed; right: 12px; bottom: 8px; z-index: 40; font: 700 16px monospace; color: #c2367f; pointer-events: none; }`;
+        document.head.append(kitty);
+    }
     if (window !== window.top) return; // not inside the Snake or demo frames
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -12,6 +31,7 @@
         menu.id = "mode";
         menu.setAttribute("aria-label", "Site theme");
         [["pro", "Professional Theme"], ["normal", "Normal"], ["fun", "Fun Theme"]]
+            .concat(uwu ? [["furry", "Furry Mode"]] : [])
             .forEach(([value, label]) => menu.add(new Option(label, value, false, value === mode)));
         menu.onchange = () => {
             try {
@@ -65,7 +85,7 @@
     window.tashRestore = {};
     const KEY = "tash-windows";
     // Pinned windows belong to one page: "main" or "404"
-    const here = () => document.getElementById("hero-download") ? "main" : "404";
+    const here = () => document.getElementById("hero-download") ? "main" : document.body.dataset.page || "404";
     const stored = () => {
         try { return JSON.parse(sessionStorage.getItem(KEY)) || []; } catch { return []; }
     };

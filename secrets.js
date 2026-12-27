@@ -56,7 +56,7 @@
         try { localStorage.setItem("tash-theme", colors ? name : ""); } catch {}
     }
     // Unlocked themes reach the main page only in Fun
-    if (window.tashMode === "fun" || !document.getElementById("hero-download"))
+    if (window.tashMode === "fun" || window.tashMode === "furry" || !document.getElementById("hero-download"))
         try { apply(localStorage.getItem("tash-theme")); } catch {}
 
     // Secrets can only be summoned on the 404 page. Open windows still follow
@@ -459,6 +459,13 @@
         if (hit("sudo")) shell();
         else if (hit("--version")) versions();
         else if (hit("tash")) open("TASH", logo);
+        else if (hit("uwu")) {
+            try {
+                localStorage.setItem("tash-uwu", "1"); // stays unlocked
+                localStorage.setItem("tash-mode", "furry");
+            } catch {}
+            location.reload();
+        }
         else if (hit("neofetch")) open("neofetch", neofetch());
         else if (hit("coffee")) open("coffee", coffee);
         else if (hit("1337") || hit("hacker") || hit("binary") || /[01]{4}$/.test(typed)) apply("hacker");
