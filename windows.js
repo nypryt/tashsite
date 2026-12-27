@@ -34,19 +34,26 @@
     // Open windows follow you to the next page of the site
     window.tashRestore = {};
     const KEY = "tash-windows";
+    // Pinned windows belong to one page: "main" or "404"
+    const here = () => document.getElementById("hero-download") ? "main" : "404";
+    const stored = () => {
+        try { return JSON.parse(sessionStorage.getItem(KEY)) || []; } catch { return []; }
+    };
     addEventListener("pagehide", () => {
         const open = [...document.querySelectorAll("dialog[open][data-restore], .term[data-restore][style], .term.min, .term.max, .term.pinned")].map(win => ({
             data: JSON.parse(win.dataset.restore),
             state: win.tashState?.(),
             style: win.getAttribute("style"),
             x: win.dataset.x, y: win.dataset.y,
+            page: win.classList.contains("pinned") ? here() : null,
             modes: ["min", "max", "sized", "pinned"].filter(m => win.classList.contains(m))
         }));
-        try { sessionStorage.setItem(KEY, JSON.stringify(open)); } catch {}
+        // Keep windows that are pinned on the other page
+        const elsewhere = stored().filter(item => item.page && item.page !== here());
+        try { sessionStorage.setItem(KEY, JSON.stringify([...elsewhere, ...open])); } catch {}
     });
     addEventListener("load", () => {
-        let saved = [];
-        try { saved = JSON.parse(sessionStorage.getItem(KEY)) || []; } catch {}
+        const saved = stored().filter(item => !item.page || item.page === here());
         // Rebuild a page terminal on a page that doesn't have it
         const float = (kind, title, inside) => {
             const box = document.createElement("dialog");
@@ -131,6 +138,11 @@
             pin.setAttribute("aria-pressed", on);
         };
         bar.insertBefore(pin, close);
+        // The "page not found" terminal starts pinned
+        if (win.matches("main > .term")) {
+            win.classList.add("pinned");
+            pin.setAttribute("aria-pressed", "true");
+        }
         button("_", "Minimise", "min");
         button("□", "Full screen", "max");
 
