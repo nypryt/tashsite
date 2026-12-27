@@ -77,6 +77,16 @@
         term.onData(data => window.tashKey(data));
         term.onResize(({ cols, rows }) => window.tashResize(cols, rows));
         window.tashResize(term.cols, term.rows);
+        // Press Tash's own "t" key until it shows the theme from the Konami menu
+        let theme = 0;
+        const syncTheme = () => {
+            let want = 0;
+            try { want = Number(localStorage.getItem("tash-demo-theme")) || 0; } catch {}
+            for (; theme !== want % 6; theme = (theme + 1) % 6) window.tashKey("t");
+        };
+        addEventListener("tash-theme", syncTheme);
+        addEventListener("storage", syncTheme);
+        syncTheme();
         new ResizeObserver(resize).observe(screen);
 
         // Tapping the window opens the keyboard on phones
