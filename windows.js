@@ -162,6 +162,7 @@
         if (!win.dataset.restore && !win.matches("dialog"))
             win.dataset.restore = JSON.stringify({ kind: win.closest(".hero") ? "demo" : "notfound" });
         bar.classList.add("win-bar");
+        if (!fun) bar.style.cssText += "cursor:default;touch-action:auto";
 
         const close = bar.querySelector('button[aria-label="Close"]');
         const button = (label, name, mode) => {
@@ -200,7 +201,7 @@
 
         let x = Number(win.dataset.x) || 0, y = Number(win.dataset.y) || 0, start = null;
         bar.addEventListener("pointerdown", event => {
-            if (event.target.closest("button, select") || win.matches(".min, .max, .pinned")) return;
+            if (!fun || event.target.closest("button, select") || win.matches(".min, .max, .pinned")) return;
             start = [event.clientX - x, event.clientY - y];
             bar.setPointerCapture(event.pointerId);
         });
