@@ -39,6 +39,15 @@
         /* hover stays pink */
         html[data-mode="furry"] :is(.asset, .os-card, .feature, .button:not(.primary)):hover { background: #ffc2e2 !important; color: #4a1636 !important; border-color: #e0559c !important; }
         html[data-mode="furry"] .asset:hover { box-shadow: inset 6px 0 0 #e0559c !important; }
+        /* 404 page: terminal and buttons */
+        html[data-mode="furry"] main > .term, html[data-mode="furry"] main > .term pre { background: #fff0f7 !important; color: #7a1f56 !important; border-color: #e0559c !important; }
+        html[data-mode="furry"] main > .term .bar { background: #e0559c !important; color: #fff !important; }
+        html[data-mode="furry"] main > a { background: #ffd3ea !important; color: #7a1f56 !important; border-color: #e0559c !important; box-shadow: 5px 5px 0 #f7b8da !important; font-family: "Comic Sans MS", "Chalkboard SE", cursive; }
+        html[data-mode="furry"] main > a.primary { background: #e0559c !important; color: #fff !important; }
+        html[data-mode="furry"] main > a:hover { background: #ffc2e2 !important; color: #4a1636 !important; }
+        html[data-mode="furry"] body { position: relative; }
+        .side-cat { position: absolute; z-index: 1; pointer-events: none; white-space: pre; font: 700 13px/1.15 monospace; color: #e0559c; }
+        @media (max-width: 900px) { .side-cat { font-size: 9px; opacity: .35; } }
         /* cats */
         html[data-mode="furry"] :is(.feature, .os-card, .download-panel)::before { content: "/\\\\_/\\\\  =^.^="; display: block; white-space: pre; font: 700 12px monospace; color: #e0559c; }
         .kitty { position: fixed; z-index: 30; margin: 0; font: 700 13px/1.15 monospace; color: #c2367f; pointer-events: none; white-space: pre; background: none !important; }
@@ -55,8 +64,13 @@
                 return element;
             };
             const faces = [" /\\_/\\\n( o.o )\n > ^ <", " /\\_/\\\n( ^.^ )\n (\")(\")", " |\\__/,|\n |_ _ |\n ( T )", " /\\_/\\\n( -.- ) zZ\n  u u"];
-            ["left:6px;top:42%", "right:6px;top:28%", "left:6px;bottom:60px", "right:6px;bottom:60px"]
-                .forEach((place, i) => document.body.append(cat(faces[i], "kitty", place + ";opacity:.8")));
+            // Painted onto the page, so they scroll away with it
+            for (let i = 0; i < 28; i++) {
+                const side = i % 2 ? "right" : "left";
+                const top = 3 + i * 3.4; // percent of the page height
+                document.body.append(cat(faces[(i + (i >> 2)) % faces.length], "side-cat",
+                    `${side}:${4 + (i * 7) % 22}px;top:${top}%`));
+            }
             document.querySelectorAll("section, main").forEach((part, i) =>
                 part.prepend(cat(["=^..^=   =^..^=   =^..^=", "~(=^.^)   (^.^=)~", "/\\_/\\   /\\_/\\   /\\_/\\"][i % 3], "kitty-row")));
             const walker = cat("=^._.^=~  nya", "kitty", "bottom:6px;left:0;font-size:18px");
