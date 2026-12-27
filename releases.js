@@ -134,3 +134,38 @@
     choose("stable");
     load();
 })();
+
+// Full changelog. The preview tab only appears when preview has something newer
+(async () => {
+    const box = document.getElementById("changelog-text");
+    const tabs = document.getElementById("changelog-tabs");
+    if (!box) return;
+    const get = async branch => {
+        const response = await fetch(`https://raw.githubusercontent.com/nypryt/Tash/refs/heads/${branch}/CHANGELOG.md`);
+        if (!response.ok) throw new Error(response.status);
+        return (await response.text()).trim();
+    };
+    const version = text => text.match(/^##.*?(\d+(\.\d+)+)/m)?.[1] || "0";
+    const show = text => { box.innerHTML = DOMPurify.sanitize(marked.parse(text)); box.scrollTop = 0; };
+    try {
+        const [main, preview] = await Promise.all([get("main"), get("preview").catch(() => "")]);
+        show(main);
+        const order = version(preview).localeCompare(version(main), undefined, { numeric: true });
+        if (!preview || !(order > 0 || (order === 0 && preview.length > main.length))) return;
+        [["STABLE", main], ["PREVIEW", preview]].forEach(([label, text], i) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "button";
+            button.textContent = label;
+            button.setAttribute("aria-pressed", i === 0);
+            button.onclick = () => {
+                [...tabs.children].forEach(b => b.setAttribute("aria-pressed", b === button));
+                show(text);
+            };
+            tabs.append(button);
+        });
+        tabs.hidden = false;
+    } catch {
+        box.textContent = "Couldn’t load the changelog. Try again later.";
+    }
+})();

@@ -321,8 +321,8 @@
     if (notes) {
         const section = document.createElement("section");
         section.id = "map";
-        section.innerHTML = '<div class="container"><div class="section-label">05 / COMMUNITY</div><h2>Who’s here</h2><p class="section-description">Drag to pan. Use + and − or Ctrl + scroll to zoom. Click a marker.</p></div>';
-        notes.after(section);
+        section.innerHTML = '<div class="container"><div class="section-label">06 / COMMUNITY</div><h2>Who’s here</h2><p class="section-description">Drag to pan. Use + and − or Ctrl + scroll to zoom. Click a marker.</p></div>';
+        (document.getElementById("changelog") || notes).after(section);
         host = section.firstElementChild;
     }
     const refresh = () => openMap(host);

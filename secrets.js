@@ -341,8 +341,18 @@
             },
             neofetch: () => say(neofetch()),
             coffee: () => say(coffee),
-            sudo: (name, ...args) => Object.hasOwn(commands, name || "")
-                ? commands[name](...args) : say("you're already pretending"),
+            grant: () => say("grant: permission denied (are you root?)"),
+            sudo: (name, ...args) => {
+                if (name === "grant") {
+                    if (args.join(" ") !== "guest@tash --admin-access")
+                        return say("usage: sudo grant guest@tash --admin-access");
+                    try { localStorage.setItem("tash-admin", "1"); } catch {}
+                    say("admin access granted. mode menu unlocked, reloading...");
+                    return setTimeout(() => location.reload(), 1500);
+                }
+                return Object.hasOwn(commands, name || "")
+                    ? commands[name](...args) : say("you're already pretending");
+            },
             rm: (name, target) => {
                 if (/^-(rf|fr)$/.test(name) && /^\/\*?$/.test(target)) {
                     box.close();
@@ -462,7 +472,8 @@
         else if (hit("uwu")) {
             try {
                 localStorage.setItem("tash-uwu", "1"); // stays unlocked
-                localStorage.setItem("tash-mode", "furry");
+                // Typing uwu again goes back to Normal
+                localStorage.setItem("tash-mode", window.tashMode === "furry" ? "normal" : "furry");
             } catch {}
             location.reload();
         }

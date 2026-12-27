@@ -1,8 +1,13 @@
 // Makes every window draggable, minimisable and full screen
 (() => {
     // Site mode: "pro", "normal" (default) or "fun"
-    let mode = "normal";
-    try { mode = localStorage.getItem("tash-mode") || mode; } catch {}
+    let mode = "normal", admin = false;
+    try {
+        // The mode menu needs admin access. Without it: Normal, or Furry via uwu
+        admin = localStorage.getItem("tash-admin") === "1";
+        const saved = localStorage.getItem("tash-mode");
+        if (saved && (admin || saved === "furry")) mode = saved;
+    } catch {}
     window.tashMode = mode;
     const fun = mode === "fun" || mode === "furry";
     let uwu = mode === "furry";
@@ -21,12 +26,45 @@
         html[data-mode="furry"] :is(.button, .os-card, .feature, .download-panel, .notes, .term, a.primary) { border-radius: 18px; box-shadow: 5px 5px 0 #f7b8da; }
         html[data-mode="furry"] .os-card.active { background: #ffc2e2; }
         html[data-mode="furry"] :is(.term, .secret, .mapwin) { color: #eeeef5; }
-        html[data-mode="furry"] body::after { content: "=^..^=  nya~"; position: fixed; right: 12px; bottom: 8px; z-index: 40; font: 700 16px monospace; color: #c2367f; pointer-events: none; }`;
+        /* no sharp corners anywhere */
+        html[data-mode="furry"] body *:not(svg *) { border-radius: 16px !important; }
+        html[data-mode="furry"] :is(.setup, .secret, .mapwin, .invite, .setup-body) { background: #fff0f7 !important; color: #4a1636 !important; border-color: #e0559c !important; }
+        html[data-mode="furry"] :is(.setup pre, .setup input, .secret pre, .invite input, .map-node, .setup-body pre) { background: #ffe0f0 !important; color: #7a1f56 !important; border-color: #f2a6cf !important; }
+        html[data-mode="furry"] :is(.term-bar, .secret header, .mapwin header, .invite header, .ticker) { background: #e0559c !important; color: #fff !important; border-color: #e0559c !important; }
+        html[data-mode="furry"] :is(.map-info button, .map-zoom button, .invite .actions button, #mode) { background: #ffd3ea !important; color: #7a1f56 !important; border: 2px solid #e0559c !important; box-shadow: 4px 4px 0 #f7b8da !important; }
+        html[data-mode="furry"] .mapwin svg { background: #ffd9ec; }
+        html[data-mode="furry"] .mapwin path { fill: #fffafd; stroke: #e0559c; }
+        html[data-mode="furry"] .mapwin path:hover { fill: #ffc2e2; }
+        html[data-mode="furry"] .map-count { color: #c2367f; }
+        /* cats */
+        html[data-mode="furry"] :is(.feature, .os-card, .download-panel)::before { content: "/\\\\_/\\\\  =^.^="; display: block; white-space: pre; font: 700 12px monospace; color: #e0559c; }
+        .kitty { position: fixed; z-index: 30; margin: 0; font: 700 13px/1.15 monospace; color: #c2367f; pointer-events: none; white-space: pre; background: none !important; }
+        .kitty-row { display: block; text-align: center; font: 700 14px/1.2 monospace; color: #e0559c; white-space: pre; overflow: hidden; }`;
         document.head.append(kitty);
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const cat = (text, className, style = "") => {
+                const element = document.createElement("div");
+                element.className = className;
+                element.textContent = text;
+                element.style.cssText = style;
+                element.setAttribute("aria-hidden", "true");
+                return element;
+            };
+            const faces = [" /\\_/\\\n( o.o )\n > ^ <", " /\\_/\\\n( ^.^ )\n (\")(\")", " |\\__/,|\n |_ _ |\n ( T )", " /\\_/\\\n( -.- ) zZ\n  u u"];
+            ["left:6px;top:42%", "right:6px;top:28%", "left:6px;bottom:60px", "right:6px;bottom:60px"]
+                .forEach((place, i) => document.body.append(cat(faces[i], "kitty", place + ";opacity:.8")));
+            document.querySelectorAll("section, main").forEach((part, i) =>
+                part.prepend(cat(["=^..^=   =^..^=   =^..^=", "~(=^.^)   (^.^=)~", "/\\_/\\   /\\_/\\   /\\_/\\"][i % 3], "kitty-row")));
+            const walker = cat("=^._.^=~  nya", "kitty", "bottom:6px;left:0;font-size:18px");
+            document.body.append(walker);
+            walker.animate([{ translate: "-160px 0" }, { translate: "100vw 0" }], { duration: 18000, iterations: Infinity });
+        });
     }
     if (window !== window.top) return; // not inside the Snake or demo frames
 
     document.addEventListener("DOMContentLoaded", () => {
+        if (!admin) return;
         const menu = document.createElement("select");
         menu.id = "mode";
         menu.setAttribute("aria-label", "Site theme");
