@@ -390,7 +390,7 @@
                     });
                     return;
                 }
-                if (window.tashBro) say(["bro…", "be so fr rn 💀", "nah 😭", "🗿"][Math.random() * 4 | 0]);
+                if (window.tashBro) say(["bro…", "be so fr rn x_x", "nah T_T", "-_-"][Math.random() * 4 | 0]);
                 if (Object.hasOwn(commands, name)) commands[name](...args);
                 else if (name) say(`${name}: command not found`);
                 if (!frame && box.open) prompt();
@@ -516,7 +516,7 @@
     const fortunes = ["It works on my machine.", "The bug is in the file you didn’t check.",
         "Commit now, regret later.", "Your next git push will need a pull first.",
         "99 bugs in the code. Fix one. 127 bugs in the code."];
-    const disappointed = ["bro…", "bro really typed that 🥀", "be so fr rn 💀", "nah 😭", "🗿"];
+    const disappointed = ["bro…", "bro really typed that @}-", "be so fr rn x_x", "nah T_T", "-_-"];
 
     function panel(title, text) {
         const box = document.createElement("dialog");
@@ -529,20 +529,20 @@
         box.showModal();
     }
 
-    const fortune = () => "🔮 " + pick(fortunes);
-    const blame = () => "^deadbeef (you, the visitor, just now) 404: page not found\n\nBlame: 100% you 😭";
+    const fortune = () => "* " + pick(fortunes);
+    const blame = () => "^deadbeef (you, the visitor, just now) 404: page not found\n\nBlame: 100% you T_T";
     const ratio = () => `@tash_404 · now
 "this page definitely exists"
-♡ 3     ↻ 0     💬 1
+likes 3     reposts 0     replies 1
 
   @visitor · now
-  "no it doesn't 💀"
-  ♡ 48.2K   ↻ 9,001
+  "no it doesn't x_x"
+  likes 48.2K   reposts 9,001
 
 RATIO + L + page not found`;
     const bro = () => {
         window.tashBro = !window.tashBro;
-        return window.tashBro ? "bro mode ON 🥀 I’ll be judging you" : "bro mode off. we good ✌️";
+        return window.tashBro ? "bro mode ON @}- I’ll be judging you" : "bro mode off. we good v";
     };
 
     function gravity() {
@@ -554,7 +554,7 @@ RATIO + L + page not found`;
             el.style.translate = `0 ${old + innerHeight - box.bottom - (stack++ % 5) * 34}px`;
             setTimeout(() => { el.style.transition = ""; }, 750);
         });
-        return "gravity ON 🌍 (drag the windows back up, reload to reset)";
+        return "gravity ON (v) (drag the windows back up, reload to reset)";
     }
 
     function sus() {
@@ -574,7 +574,7 @@ RATIO + L + page not found`;
         target.addEventListener("pointerenter", run);
         target.addEventListener("pointerdown", run);
         target.addEventListener("click", e => { if (escapes < 10) e.preventDefault(); });
-        return "one of these buttons is kinda sus 📮";
+        return "one of these buttons is kinda sus >:)";
     }
 
     function grass() {
@@ -582,7 +582,7 @@ RATIO + L + page not found`;
         field.type = "button";
         field.style.cssText = "position:fixed;inset:0;z-index:200;border:0;cursor:pointer;overflow:hidden;font:18px/1.2 monospace;color:#14532d;white-space:pre;background:linear-gradient(#bae6fd 55%,#86efac 55%);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:12vh 0 0";
         const top = document.createElement("span");
-        top.textContent = "🌱 go outside fr 🌱\n(tap to come back)";
+        top.textContent = "\\|/ go outside fr \\|/\n(tap to come back)";
         const lawn = document.createElement("span");
         lawn.textContent = Array.from({ length: 12 }, () =>
             Array.from({ length: 200 }, () => pick([" ", "\"", "\"", "ψ", "v", "'", " "])).join("")).join("\n");
@@ -604,7 +604,7 @@ RATIO + L + page not found`;
                 if (x < -train[0].length) {
                     clearInterval(timer);
                     term.write("\x1b[2J\x1b[H");
-                    resolve("choo choo. you meant ls 🚂");
+                    resolve("choo choo. you meant ls >>");
                 }
             }, 60);
         });
@@ -641,7 +641,7 @@ RATIO + L + page not found`;
         clearTimeout(timer);
         timer = setTimeout(() => {
             zs = document.createElement("div");
-            zs.textContent = "z Z z 😴";
+            zs.textContent = "z Z z -_-";
             zs.style.cssText = "position:fixed;top:12vh;right:12vw;z-index:40;font:700 34px monospace;color:#a78bfa;pointer-events:none";
             document.body.append(zs);
             zs.animate([{ translate: "0 0" }, { translate: "0 -18px" }], { duration: 2000, direction: "alternate", iterations: Infinity });
