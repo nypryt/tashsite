@@ -15,13 +15,22 @@ export async function onRequest({ request, env }) {
 
     if (request.method === "GET") {
         const { keys } = await env.PINS.list({ prefix: "pin:" });
-        return json(keys.map(k => k.metadata).filter(Boolean));
+        // A note reported from 3 different networks gets hidden
+        const reports = (await env.PINS.list({ prefix: "report:" })).keys;
+        const hidden = pid => reports.filter(k => k.name.startsWith(`report:${pid}:`)).length >= 3;
+        return json(keys.map(k => k.metadata).filter(Boolean)
+            .map(pin => pin.pid && hidden(pin.pid) ? { ...pin, note: "" } : pin));
     }
 
     // Only our own pages may add or remove pins
     if (request.headers.get("Origin") !== new URL(request.url).origin)
         return json({ error: "Not allowed" }, 403);
     const body = await request.json().catch(() => ({}));
+    if (request.method === "POST" && /^[0-9a-f]{24}$/.test(body.report)) {
+        const who = await hash(env.SALT + (request.headers.get("CF-Connecting-IP") || "local"));
+        await env.PINS.put(`report:${body.report}:${who}`, "");
+        return json({ ok: true });
+    }
     const id = clean(body.id, 60);
     if (!id) return json({ error: "Refresh the page and try again" }, 400);
     const network = "pin:" + await hash(env.SALT + (request.headers.get("CF-Connecting-IP") || "local"));
