@@ -177,7 +177,7 @@
         const box = document.createElement(host ? "div" : "dialog");
         box.className = "mapwin";
         if (!host) box.dataset.restore = '{"kind":"map"}';
-        box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-count"></div><div class="map-area"><svg viewBox="0 0 360 180"></svg><div class="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Reset view">⟲</button></div></div><div class="map-node" aria-live="polite" hidden></div><div class="map-info">Loading...</div>';
+        box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-count"></div><div class="map-area"><svg viewBox="0 0 360 180"></svg><div class="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Reset view">0</button></div></div><div class="map-node" aria-live="polite" hidden></div><div class="map-info">Loading...</div>';
         if (host) {
             box.querySelector("header").remove();
             host.append(box);
@@ -235,7 +235,7 @@
                     if (entry.report) {
                         const flag = document.createElement("button");
                         flag.type = "button";
-                        flag.textContent = "⚑ report note";
+                        flag.textContent = "! report note";
                         flag.onclick = async () => {
                             flag.disabled = true;
                             try {
