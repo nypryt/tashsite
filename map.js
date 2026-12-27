@@ -14,6 +14,7 @@
     .mapwin .map-pin { fill: #7ee0ae; stroke: #000; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
     div.mapwin { border: 2px solid #8b5cf6; background: #09090d; color: #eeeef5; font: 13px monospace; box-shadow: 6px 6px 0 #2a2140; }
     div.mapwin svg { touch-action: pan-y; }
+    .map-count { padding: 10px 12px 0; color: #7ee0ae; font-weight: 700; }
     .map-zoom { position: absolute; top: 8px; right: 8px; display: grid; gap: 4px; }
     .map-zoom button { width: 30px; height: 30px; background: #18181f; color: #fff; border: 2px solid #8b5cf6; }
     .mapwin:is(.max, .sized) .map-area { flex: 1 1 0; min-height: 0; }
@@ -176,7 +177,7 @@
         const box = document.createElement(host ? "div" : "dialog");
         box.className = "mapwin";
         if (!host) box.dataset.restore = '{"kind":"map"}';
-        box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-area"><svg viewBox="0 0 360 180"></svg><div class="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Reset view">⟲</button></div></div><div class="map-node" aria-live="polite" hidden></div><div class="map-info">Loading...</div>';
+        box.innerHTML = '<header><span>TASH — visitor map</span><button type="button" aria-label="Close">X</button></header><div class="map-count"></div><div class="map-area"><svg viewBox="0 0 360 180"></svg><div class="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Reset view">⟲</button></div></div><div class="map-node" aria-live="polite" hidden></div><div class="map-info">Loading...</div>';
         if (host) {
             box.querySelector("header").remove();
             host.append(box);
@@ -204,6 +205,8 @@
             const pins = (await api("GET")).filter(p => p.pid !== own?.pid || !own);
             if (own?.pid && !own.removed) pins.push(own);
             const isOwn = p => Boolean(own?.pid) && p.pid === own.pid;
+            const countries = new Set(pins.map(p => p.country).filter(Boolean)).size;
+            box.querySelector(".map-count").textContent = `● ${pins.length} ${pins.length === 1 ? "node" : "nodes"} in ${countries} ${countries === 1 ? "country" : "countries"}`;
             // People in the same area share one marker
             const areas = new Map();
             pins.forEach(pin => {
@@ -222,13 +225,28 @@
             const show = people => {
                 node.replaceChildren(...[
                     people.length > 1 ? `${people.length} people in this area` : null,
-                    ...[...people].sort((a, b) => isOwn(b) - isOwn(a)).map(p => ({ own: isOwn(p),
+                    ...[...people].sort((a, b) => isOwn(b) - isOwn(a)).map(p => ({ own: isOwn(p), report: p.note && p.pid && !isOwn(p) ? p.pid : null,
                         text: `${isOwn(p) ? "> " : ""}${p.name} · ${p.country} · joined ${p.date}` + (p.note ? `\n“${p.note}”` : "") }))
                 ].filter(Boolean).map(entry => {
                     const line = document.createElement("div");
                     line.style.whiteSpace = "pre-wrap";
                     line.textContent = entry.text ?? entry;
                     if (entry.own) line.style.color = "#ff9f43";
+                    if (entry.report) {
+                        const flag = document.createElement("button");
+                        flag.type = "button";
+                        flag.textContent = "⚑ report note";
+                        flag.onclick = async () => {
+                            flag.disabled = true;
+                            try {
+                                await api("POST", { report: entry.report });
+                                flag.textContent = "reported, ty";
+                            } catch (error) {
+                                flag.textContent = error.message;
+                            }
+                        };
+                        line.append(" ", flag);
+                    }
                     return line;
                 }));
                 node.hidden = false;
