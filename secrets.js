@@ -2,6 +2,9 @@
 (() => {
     if (window.tashMode === "pro") return; // no easter eggs in Professional
     const root = document.documentElement;
+    const old = document.body.dataset.page === "retro"; // the hidden old 404
+    const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+    const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
     const themes = {
         // name: [background, panel, accent, accent2, text, muted, border]
         hacker: ["#000000", "#031103", "#39ff6a", "#0f8a32", "#b6ffc6", "#4fbf6b", "#0f5a24"],
@@ -56,7 +59,7 @@
         try { localStorage.setItem("tash-theme", colors ? name : ""); } catch {}
     }
     // Unlocked themes reach the main page only in Fun
-    if (window.tashMode === "fun" || window.tashMode === "furry" || !document.getElementById("hero-download"))
+    if (!old && (window.tashFull || !document.getElementById("hero-download")))
         try { apply(localStorage.getItem("tash-theme")); } catch {}
 
     // Secrets can only be summoned on the 404 page. Open windows still follow
@@ -134,7 +137,7 @@
 
     // Click the big 404 7 times, with no long pauses
     let clicks = 0, lastClick = 0;
-    canSummon && document.querySelector("h1")?.addEventListener("click", () => {
+    canSummon && !old && document.querySelector("h1")?.addEventListener("click", () => {
         clicks = Date.now() - lastClick < 1500 ? clicks + 1 : 1;
         lastClick = Date.now();
         if (clicks === 7) {
@@ -143,13 +146,81 @@
         }
     });
 
-    if (canSummon && late() && window === window.top) {
+    if (canSummon && !old && late() && window === window.top) {
         const note = document.createElement("button");
         note.type = "button";
         note.textContent = sleepy() + "  [X]";
         note.style.cssText = "position:fixed;bottom:16px;left:16px;z-index:40;padding:10px 14px;background:#09090d;color:#eeeef5;border:2px solid #8b5cf6;font:13px monospace;cursor:pointer";
         note.onclick = () => note.remove();
         document.body.append(note);
+    }
+
+    // The one that really "breaks" things: unlocks the Retro theme
+    async function collapse() {
+        const parts = [...document.querySelectorAll("body *:not(script):not(style)")].reverse();
+        for (const part of parts) {
+            part.remove();
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+        write("tash-retro", "1");
+        write("tash-look", "retro");
+        write("tash-broken", Date.now() + 6000 + Math.random() * 9000);
+        try { sessionStorage.removeItem("tash-windows"); } catch {}
+        window.tashSwitching = true;
+        location.reload();
+    }
+
+    // Furry + Full: something odd at the very end of the wiki sidebar
+    const sidebar = document.getElementById("wiki-sidebar");
+    if (sidebar && window.tashLook === "furry" && window.tashFull) {
+        const add = () => {
+            if (document.getElementById("odd-sudo")) return;
+            const link = document.createElement("button");
+            link.id = "odd-sudo";
+            link.type = "button";
+            link.textContent = "S\u0337u\u0336d\u0338o\u0335";
+            link.style.cssText = "display:block;margin-top:14px;background:none;border:0;cursor:pointer;font:700 15px monospace;color:#222;text-shadow:2px 0 #f0f,-2px 0 #0ff";
+            link.onclick = () => { location.href = "/retro"; };
+            sidebar.append(link);
+        };
+        new MutationObserver(add).observe(sidebar, { childList: true });
+        add();
+    }
+
+    // "Full Admin...?": edit this page, only in your own browser
+    if (window.tashMode === "fulladmin" && !old) {
+        let tool = null;
+        const bar = document.createElement("div");
+        bar.id = "admin-bar";
+        bar.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:150;display:flex;gap:6px;padding:8px;background:#000;border:2px solid #f87171";
+        ["RENAME", "DELETE", "ADD", "RESET"].forEach(label => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.style.cssText = "font:700 12px monospace;background:#000;color:#f87171;border:1px solid #f87171;padding:4px 8px;cursor:pointer";
+            button.onclick = () => {
+                if (label === "RESET") return location.reload();
+                tool = tool === label ? null : label;
+                bar.querySelectorAll("button").forEach(b => b.style.background = b.textContent === tool ? "#450a0a" : "#000");
+            };
+            bar.append(button);
+        });
+        document.body.append(bar);
+        document.addEventListener("click", event => {
+            const target = event.target;
+            if (!tool || target.closest("#admin-bar, #mode, #look, dialog") || target === document.body) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (tool === "DELETE") target.remove();
+            else if (tool === "RENAME") {
+                target.contentEditable = "true";
+                target.focus();
+            } else {
+                const block = document.createElement("p");
+                block.textContent = "new text (use RENAME to edit)";
+                target.after(block);
+            }
+        }, true);
     }
 
     // Fake delete: hides the page piece by piece, then reloads it
@@ -286,6 +357,23 @@
             history.push(...saved.history);
         }
         box.tashState = () => ({ files, cwd, history });
+
+        // The old page has one mysterious file, different for every visitor
+        ["help.txt", "pleasehelp.txt"].forEach(f => delete files["/home/guest/" + f]);
+        if (old) {
+            delete files["/home/guest/readme.txt"];
+            let date = (read("tash-date") || "").split(" ").map(Number);
+            if (date.length !== 3) {
+                date = [1 + Math.random() * 28 | 0, 1 + Math.random() * 12 | 0, 1920 + Math.random() * 92 | 0];
+                write("tash-date", date.join(" "));
+            }
+            const [d, m, y] = date;
+            const suffix = d > 10 && d < 14 ? "th" : ["th", "st", "nd", "rd"][d % 10] || "th";
+            const month = new Date(2000, m - 1, 1).toLocaleString("en", { month: "long" });
+            if (read("tash-fulladmin") === "1") files["/home/guest/pleasehelp.txt"] = "do not trust the full sudo.";
+            else files["/home/guest/help.txt"] = `${d}${suffix} ${month} ${y}`;
+        }
+        let secret = null; // password being typed
         let at = history.length;
         const say = text => term.write(text.replace(/\n/g, "\r\n") + "\r\n");
         const prompt = () => term.write(`\x1b[35mguest@tash\x1b[0m:${cwd}$ `);
@@ -325,7 +413,7 @@
         box.addEventListener("close", () => removeEventListener("message", onMessage));
 
         const commands = {
-            help: () => say("ls  dir  cd  pwd  mkdir  touch  cat  rm  echo  whoami  date\nneofetch  coffee\nclear  exit  tash  tash --demo  tash --version"),
+            help: () => say("ls  dir  cd  pwd  mkdir  touch  cat  rm  echo  whoami  date\nclear  exit  tash  tash --demo  tash --version"),
             ls: list,
             dir: list,
             pwd: () => say(cwd),
@@ -344,6 +432,10 @@
             grant: () => say("grant: permission denied (are you root?)"),
             sudo: (name, ...args) => {
                 if (name === "grant") {
+                    if (args.join(" ") === "guest@tash --full-admin-access") {
+                        secret = "";
+                        return term.write("password: ");
+                    }
                     if (args.join(" ") !== "guest@tash --admin-access")
                         return say("usage: sudo grant guest@tash --admin-access");
                     try { localStorage.setItem("tash-admin", "1"); } catch {}
@@ -356,7 +448,7 @@
             rm: (name, target) => {
                 if (/^-(rf|fr)$/.test(name) && /^\/\*?$/.test(target)) {
                     box.close();
-                    return wipe();
+                    return old && read("tash-fulladmin") === "1" ? collapse() : wipe();
                 }
                 const p = path(name || "");
                 if (!has(p) || isDir(p)) say("no such file (folders stay)");
@@ -380,6 +472,9 @@
             }
         };
 
+        // No memes on the old page, just the terminal
+        if (old) ["neofetch", "coffee", "tash"].forEach(name => delete commands[name]);
+
         const replace = text => {
             term.write("\b \b".repeat(line.length) + text);
             line = text;
@@ -387,6 +482,25 @@
         let playing = false; // an easter egg is animating
         term.onData(data => {
             if (playing) return;
+            if (secret !== null) {
+                if (data === "\x7f") {
+                    if (secret) { secret = secret.slice(0, -1); term.write("\b \b"); }
+                } else if (data === "\r") {
+                    const right = secret === (read("tash-date") || "none").replace(/ /g, "");
+                    secret = null;
+                    term.write("\r\n");
+                    if (!right) { say("sorry, try again."); return prompt(); }
+                    write("tash-admin", "1");
+                    write("tash-fulladmin", "1");
+                    write("tash-mode", "fulladmin");
+                    say("full admin access granted...?");
+                    setTimeout(() => location.reload(), 1800);
+                } else if (/^[\x20-\x7e]+$/.test(data)) {
+                    secret += data;
+                    term.write("*".repeat(data.length));
+                }
+                return;
+            }
             if (data === "\r") {
                 term.write("\r\n");
                 const [name, ...args] = line.trim().split(/\s+/);
@@ -406,7 +520,7 @@
                 if (window.tashBro) say(["bro…", "be so fr rn x_x", "nah T_T", "-_-"][Math.random() * 4 | 0]);
                 if (Object.hasOwn(commands, name)) commands[name](...args);
                 else if (name) say(`${name}: command not found`);
-                if (!frame && box.open) prompt();
+                if (!frame && box.open && secret === null) prompt();
             } else if (data === "\x7f") {
                 if (line) replace(line.slice(0, -1));
             } else if (data === "\x1b[A" || data === "\x1b[B") {
@@ -419,7 +533,7 @@
         });
         screen.onclick = () => term.focus();
         say("Type help. In the demo, press q to come back.");
-        if (late()) say(sleepy());
+        if (!old && late()) say(sleepy());
         prompt();
         if (!saved) term.focus();
     }
@@ -427,7 +541,7 @@
     // Konami on phones: swipe the same directions, then tap twice for B and A
     let touch = null, swipes = [];
     const code = "UUDDLRLRTT";
-    canSummon && document.addEventListener("touchstart", e => {
+    canSummon && !old && document.addEventListener("touchstart", e => {
         touch = [e.touches[0].clientX, e.touches[0].clientY];
     }, { passive: true });
     canSummon && document.addEventListener("touchend", e => {
@@ -467,13 +581,14 @@
         const hit = word => typed.endsWith(word);
         let found = true;
         if (hit("sudo")) shell();
+        else if (old) return false; // only the terminal exists here
         else if (hit("--version")) versions();
         else if (hit("tash")) open("TASH", logo);
         else if (hit("uwu")) {
             try {
                 localStorage.setItem("tash-uwu", "1"); // stays unlocked
-                // Typing uwu again goes back to Normal
-                localStorage.setItem("tash-mode", window.tashMode === "furry" ? "normal" : "furry");
+                // Typing uwu again goes back to the default theme
+                localStorage.setItem("tash-look", window.tashLook === "furry" ? "default" : "furry");
             } catch {}
             location.reload();
         }
@@ -491,7 +606,7 @@
         if (!canSummon || busy() || event.ctrlKey || event.metaKey ||
             event.target.matches("input, textarea, select")) return;
         recent = [...recent, event.key.toLowerCase()].slice(-10);
-        if (recent.join() === konami) {
+        if (!old && recent.join() === konami) {
             recent = [];
             typed = "";
             event.preventDefault();
@@ -533,7 +648,7 @@
 
 // Extra easter eggs. Summoned on the 404 page only, nothing flashes
 (() => {
-    if (window.tashMode === "pro") return;
+    if (window.tashMode === "pro" || document.body.dataset.page === "retro") return;
     const pick = list => list[Math.random() * list.length | 0];
     const fortunes = ["It works on my machine.", "The bug is in the file you didn’t check.",
         "Commit now, regret later.", "Your next git push will need a pull first.",

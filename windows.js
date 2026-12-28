@@ -1,19 +1,63 @@
 // Makes every window draggable, minimisable and full screen
 (() => {
     // Site mode: "pro", "normal" (default) or "fun"
-    let mode = "normal", admin = false;
+    let mode = "normal", admin = false, full = false, look = "default", uwu = false, retro = false, broken = 0;
     try {
-        // The mode menu needs admin access. Without it: Normal, or Furry via uwu
-        admin = localStorage.getItem("tash-admin") === "1";
-        const saved = localStorage.getItem("tash-mode");
-        if (saved && (admin || saved === "furry")) mode = saved;
+        const get = key => localStorage.getItem(key);
+        admin = get("tash-admin") === "1";
+        full = get("tash-fulladmin") === "1";
+        if (get("tash-mode") === "furry") { // from the older single menu
+            localStorage.setItem("tash-mode", "normal");
+            localStorage.setItem("tash-look", "furry");
+        }
+        if (admin) mode = get("tash-mode") || mode;
+        look = get("tash-look") || look;
+        uwu = get("tash-uwu") === "1" || look === "furry";
+        retro = get("tash-retro") === "1";
+        broken = Number(get("tash-broken")) || 0;
     } catch {}
+    const fun = mode === "fun" || mode === "fulladmin";
     window.tashMode = mode;
-    const fun = mode === "fun" || mode === "furry";
-    let uwu = mode === "furry";
-    try { uwu = uwu || localStorage.getItem("tash-uwu") === "1"; } catch {}
+    window.tashLook = look;
+    window.tashFull = fun;
+    if (window !== window.top) return; // not inside the Snake or demo frames
+    const oldPage = location.pathname.startsWith("/retro");
 
-    if (mode === "furry" && window === window.top) {
+    // After the retro "rm -rf": blank for a while (refreshing won't help), then rebuild
+    if (broken) {
+        const blank = document.createElement("style");
+        blank.textContent = "html { background: #fff !important; } body { display: none !important; }";
+        document.head.append(blank);
+        setTimeout(() => {
+            if (oldPage) return location.replace("/");
+            try { localStorage.removeItem("tash-broken"); } catch {}
+            blank.remove();
+            const parts = [...document.querySelectorAll("nav:not(.wiki-sidebar), header, main > *, footer")];
+            parts.forEach(part => part.style.visibility = "hidden");
+            const log = document.createElement("pre");
+            log.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:300;background:#000;color:#fff;padding:10px;font:13px monospace";
+            document.body.append(log);
+            parts.forEach((part, i) => setTimeout(() => {
+                part.style.visibility = "";
+                log.textContent = `tashpagerestorer: rebuilding ${i + 1}/${parts.length}`;
+                if (i === parts.length - 1) setTimeout(() => log.remove(), 1500);
+            }, 600 * (i + 1)));
+        }, Math.max(0, broken - Date.now()));
+    }
+
+    if (look === "retro" && !oldPage) {
+        const style = document.createElement("style");
+        style.textContent = `
+        html { --bg: #008080; --panel: #c0c0c0; --panel2: #d4d0c8; --border: #808080; --purple: #000080; --purple2: #000080; --text: #000; --muted: #222; --green: #004000; }
+        body, body .hero { background: #008080 !important; color: #000; font-family: "Times New Roman", serif !important; }
+        body :is(nav, .feature, .os-card, .download-panel, .notes, .asset, .button, .setup, .secret, .mapwin, #mode, #look, main > a) { background: #c0c0c0 !important; color: #000 !important; border: 3px outset #fff !important; border-radius: 0 !important; box-shadow: none !important; }
+        body :is(h1, h2, h3, .logo, .button) { font-family: "Times New Roman", serif !important; text-shadow: none !important; }
+        body .hero :is(h1, h1 span, p, .eyebrow, .status), body section > .container > :is(h2, p, .section-label) { color: #fff !important; }
+        body :is(.term-bar, .secret header, .mapwin header, .ticker) { background: #000080 !important; color: #fff !important; }`;
+        document.head.append(style);
+    }
+
+    if (look === "furry" && !oldPage) {
         document.documentElement.dataset.mode = "furry";
         const kitty = document.createElement("style");
         kitty.textContent = `
@@ -31,7 +75,7 @@
         html[data-mode="furry"] :is(.setup, .secret, .mapwin, .invite, .setup-body) { background: #fff0f7 !important; color: #4a1636 !important; border-color: #e0559c !important; }
         html[data-mode="furry"] :is(.setup pre, .setup input, .secret pre, .invite input, .map-node, .setup-body pre) { background: #ffe0f0 !important; color: #7a1f56 !important; border-color: #f2a6cf !important; }
         html[data-mode="furry"] :is(.term-bar, .secret header, .mapwin header, .invite header, .ticker) { background: #e0559c !important; color: #fff !important; border-color: #e0559c !important; }
-        html[data-mode="furry"] :is(.map-info button, .map-zoom button, .invite .actions button, #mode) { background: #ffd3ea !important; color: #7a1f56 !important; border: 2px solid #e0559c !important; box-shadow: 4px 4px 0 #f7b8da !important; }
+        html[data-mode="furry"] :is(.map-info button, .map-zoom button, .invite .actions button, #mode, #look) { background: #ffd3ea !important; color: #7a1f56 !important; border: 2px solid #e0559c !important; box-shadow: 4px 4px 0 #f7b8da !important; }
         html[data-mode="furry"] .mapwin svg { background: #ffd9ec; }
         html[data-mode="furry"] .mapwin path { fill: #fffafd; stroke: #e0559c; }
         html[data-mode="furry"] .mapwin path:hover { fill: #ffc2e2; }
@@ -81,29 +125,33 @@
     if (window !== window.top) return; // not inside the Snake or demo frames
 
     document.addEventListener("DOMContentLoaded", () => {
-        if (!admin) return;
-        const menu = document.createElement("select");
-        menu.id = "mode";
-        menu.setAttribute("aria-label", "Site theme");
-        [["pro", "Professional Theme"], ["normal", "Normal"], ["fun", "Fun Theme"]]
-            .concat(uwu ? [["furry", "Furry Mode"]] : [])
-            .forEach(([value, label]) => menu.add(new Option(label, value, false, value === mode)));
-        menu.onchange = () => {
-            try {
-                localStorage.setItem("tash-mode", menu.value);
-                sessionStorage.removeItem("tash-windows");
-            } catch {}
-            window.tashSwitching = true; // don't save open windows on the way out
-            location.reload();
-        };
+        if (oldPage) return;
         const links = document.querySelector(".nav-links");
-        if (links) {
-            links.style.cssText += "flex-wrap:wrap;align-items:center";
-            links.append(menu);
-        } else {
-            menu.style.cssText = "position:fixed;top:12px;right:12px;z-index:60";
-            document.body.append(menu);
-        }
+        if (links) links.style.cssText += "flex-wrap:wrap;align-items:center";
+        let placed = 0;
+        const menu = (id, label, key, value, options) => {
+            const select = document.createElement("select");
+            select.id = id;
+            select.setAttribute("aria-label", label);
+            options.forEach(([v, text]) => select.add(new Option(text, v, false, v === value)));
+            select.onchange = () => {
+                try {
+                    localStorage.setItem(key, select.value);
+                    sessionStorage.removeItem("tash-windows");
+                } catch {}
+                window.tashSwitching = true; // don't save open windows on the way out
+                location.reload();
+            };
+            if (links) links.append(select);
+            else {
+                select.style.cssText = `position:fixed;top:${12 + 44 * placed++}px;right:12px;z-index:60`;
+                document.body.append(select);
+            }
+        };
+        if (admin) menu("mode", "Mode", "tash-mode", mode, [["pro", "Professional"], ["normal", "Normal"], ["fun", "Full"]]
+            .concat(full ? [["fulladmin", "Full Admin...?"]] : []));
+        if (admin || uwu || retro) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
+            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : []));
     });
 
     // Open dialogs as normal floating windows, so the page stays usable
@@ -131,6 +179,7 @@
     /* page terminals stay under the nav bar, unless full screen */
     .term.win:not(dialog):not(.max):not(.min) { z-index: auto !important; }
     .term.win.max { z-index: 100 !important; }
+    #look { order: 100; font: 700 12px monospace; background: #18181f; color: #eeeef5; border: 2px solid #8b5cf6; padding: 6px 8px; cursor: pointer; }
     #mode { order: 99; margin-left: auto; font: 700 12px monospace; background: #18181f; color: #eeeef5; border: 2px solid #8b5cf6; box-shadow: 4px 4px 0 #2a2140; padding: 6px 8px; cursor: pointer; }
     .win-grip { align-self: flex-end; flex-shrink: 0; display: block; margin: auto 0 0 auto; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #8b5cf6 50%); }
     .win:is(.min, .max) > .win-grip { display: none !important; }`;
