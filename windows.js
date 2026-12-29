@@ -80,7 +80,48 @@
         body :is(.term-bar, .secret header, .mapwin header, .invite header, .ticker, .button.primary) { background: ${strong} !important; color: #fff !important; }
         body .mapwin svg { background: ${xmas ? "#08170f" : "#bfe3fa"}; }
         body .mapwin path { fill: ${panel}; stroke: ${main}; }`;
+        // Paint over every leftover purple, then decorate for December
+        style.textContent += `
+        body .hero, body nav:not(.wiki-sidebar) { border-color: ${line} !important; }
+        body :is(.hero h1, h2, h3, .logo) { text-shadow: none !important; }
+        body h2::after, body .logo::before { display: none !important; }
+        body :is(.term, .term-tabs, .win-bar, .notes, .map-node, .map-zoom button, .category-title, .row) { border-color: ${line} !important; }
+        body .term { box-shadow: 8px 8px 0 ${line} !important; }
+        body :is(.eyebrow, .section-label, .feature-number, .category-title, .asset-download, .version, .notes a) { color: ${main} !important; }
+        body .asset:hover { background: ${bg} !important; box-shadow: inset 6px 0 0 ${main} !important; }
+        body .term-tabs button[aria-pressed="true"], body .channels button[aria-pressed="true"] { background: ${strong} !important; color: #fff !important; }
+        body .win-grip { background: linear-gradient(135deg, transparent 50%, ${main} 50%) !important; }
+        ${xmas ? `
+        body .hero { background-image: radial-gradient(#ffffff55 1.5px, transparent 2px) !important; background-size: 34px 34px !important; }
+        body :is(.term-bar, .secret header, .mapwin header, .invite header, .ticker) { background: repeating-linear-gradient(45deg, #b3202a 0 14px, #e9e4da 14px 20px, #b3202a 20px 34px) !important; text-shadow: 1px 1px 2px #000, 0 0 4px #000; }
+        body :is(.feature, .os-card, .download-panel, .notes, .setup, .secret, .mapwin) { border-top: 8px solid #fff !important; }
+        .lights { position: fixed; left: 0; right: 0; top: 0; height: 14px; z-index: 60; pointer-events: none; border-top: 2px solid #1c7a45; background: radial-gradient(circle at 12px 8px, #ff4d4d 5px, transparent 6px), radial-gradient(circle at 44px 8px, #ffd43b 5px, transparent 6px), radial-gradient(circle at 76px 8px, #4dabf7 5px, transparent 6px), radial-gradient(circle at 108px 8px, #51cf66 5px, transparent 6px); background-size: 128px 14px; }
+        .deco { position: absolute; z-index: 1; pointer-events: none; white-space: pre; font: 700 13px/1.1 monospace; color: #7ee0a0; }
+        .xmas-banner { display: block; text-align: center; white-space: pre; overflow: hidden; font: 700 15px/1.6 monospace; color: #ffd43b; }
+        @media (max-width: 900px) { .deco { font-size: 9px; opacity: .4; } }` : ""}`;
         document.head.append(style);
+        // Christmas decorations, all ASCII and all still
+        document.addEventListener("DOMContentLoaded", () => {
+            if (!xmas) return;
+            const add = (parent, className, text, css = "", first = false) => {
+                const el = document.createElement("div");
+                el.className = className;
+                el.textContent = text;
+                el.style.cssText = css;
+                el.setAttribute("aria-hidden", "true");
+                first ? parent.prepend(el) : parent.append(el);
+            };
+            document.body.style.position = "relative";
+            add(document.body, "lights", "");
+            const tree = "    *\n   /o\\\n  /. .\\\n /o . o\\\n/_______\\\n   |_|";
+            const snowman = "   _===_\n   (o.o)\n  <( : )>\n   ( : )";
+            const gift = "  _\\/_\n |__||__|\n |__||__|";
+            for (let i = 0; i < 18; i++)
+                add(document.body, "deco", [tree, snowman, tree, gift][i % 4],
+                    `${i % 2 ? "right" : "left"}:${6 + i * 7 % 18}px;top:${5 + i * 5.1}%`);
+            document.querySelectorAll("section").forEach(section =>
+                add(section, "xmas-banner", "*  ~  o  ~  *  ~  MERRY TASHMAS  ~  *  ~  o  ~  *", "", true));
+        });
         // Slow snow, no flashing
         document.addEventListener("DOMContentLoaded", () => {
             if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
