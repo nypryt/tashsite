@@ -90,6 +90,26 @@
             (Math.min(...lons) < -180 ? draw(360) : "");
     }
 
+    // Lore: tap Antarctica 30 times in every theme (Default, Furry and Retro)
+    const ICY = ["default", "furry", "retro"];
+    function antarctica() {
+        if (window.tashMode === "pro") return;
+        try {
+            if (localStorage.getItem("tash-frozen") === "1") return;
+            const taps = JSON.parse(localStorage.getItem("tash-ice") || "{}");
+            const look = window.tashLook || "default";
+            taps[look] = Math.min(30, (taps[look] || 0) + 1);
+            localStorage.setItem("tash-ice", JSON.stringify(taps));
+            const note = this.closest(".mapwin")?.querySelector(".map-info");
+            if (note && taps[look] === 30) note.textContent = "The ice cracked... but other themes are still frozen over.";
+            if (ICY.every(name => taps[name] === 30)) {
+                localStorage.setItem("tash-frozen", "1");
+                localStorage.setItem("tash-look", "frozen");
+                location.reload();
+            }
+        } catch {}
+    }
+
     async function drawWorld(svg) {
         if (!window.topojson) await script(CDN + "topojson-client@3.1.0/dist/topojson-client.min.js");
         const world = await (await fetch(CDN + "world-atlas@2.0.2/countries-50m.json")).json();
@@ -101,6 +121,7 @@
             const path = make("path", { d, "fill-rule": "evenodd" });
             const title = make("title", {});
             title.textContent = country.properties.name;
+            if (country.properties.name === "Antarctica") path.addEventListener("click", antarctica);
             path.append(title);
             svg.append(path);
         });

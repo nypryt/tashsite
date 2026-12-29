@@ -376,7 +376,10 @@
         let secret = null; // password being typed
         let at = history.length;
         const say = text => term.write(text.replace(/\n/g, "\r\n") + "\r\n");
-        const prompt = () => term.write(`\x1b[35mguest@tash\x1b[0m:${cwd}$ `);
+        const root2 = window.tashMode === "fulladmin" && !old;
+        const prompt = () => term.write(root2
+            ? `\x1b[31msudo@tash\x1b[0m:${cwd}# `
+            : `\x1b[35mguest@tash\x1b[0m:${cwd}$ `);
         const path = name => {
             const parts = [];
             (name.startsWith("/") ? name : `${cwd}/${name}`).split("/").forEach(p => {
@@ -474,6 +477,8 @@
 
         // No memes on the old page, just the terminal
         if (old) ["neofetch", "coffee", "tash"].forEach(name => delete commands[name]);
+
+        if (root2) commands.whoami = () => say("sudo");
 
         const replace = text => {
             term.write("\b \b".repeat(line.length) + text);

@@ -60,3 +60,9 @@ h2::after { content: ""; display: block; width: 14px; height: 14px; margin-top: 
 .term-bar { flex-wrap: wrap; }
 .term-bar select { font: inherit; background: #09090d; color: #fff; border: 2px solid #fff; padding: 2px 6px; margin-left: auto; }
 .channels select { font: inherit; background: #09090d; color: #fff; border: 2px solid var(--purple); padding: 8px 12px; }
+
+/* real <button>s and inputs don't inherit colours on their own */
+button.button { color: var(--text, #eeeef5); background-color: var(--panel2, #202029); border-style: solid; cursor: pointer; font-size: 13px; }
+:where(.term.setup) { color: var(--text, #eeeef5); }
+.term.setup input { background: var(--panel2, #202029); color: var(--text, #eeeef5); border: 2px solid var(--border, #30303c); }
+.term.setup pre { min-height: 0; background: var(--panel2, #202029); color: var(--green, #7ee0ae); padding: 10px; margin: 8px 0; }

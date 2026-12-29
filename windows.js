@@ -1,7 +1,7 @@
 // Makes every window draggable, minimisable and full screen
 (() => {
     // Site mode: "pro", "normal" (default) or "fun"
-    let mode = "normal", admin = false, full = false, look = "default", uwu = false, retro = false, broken = 0;
+    let mode = "normal", admin = false, full = false, look = "default", uwu = false, retro = false, frozen = false, broken = 0;
     try {
         const get = key => localStorage.getItem(key);
         admin = get("tash-admin") === "1";
@@ -14,6 +14,7 @@
         look = get("tash-look") || look;
         uwu = get("tash-uwu") === "1" || look === "furry";
         retro = get("tash-retro") === "1";
+        frozen = get("tash-frozen") === "1";
         broken = Number(get("tash-broken")) || 0;
     } catch {}
     const fun = mode === "fun" || mode === "fulladmin";
@@ -48,13 +49,50 @@
     if (look === "retro" && !oldPage) {
         const style = document.createElement("style");
         style.textContent = `
-        html { --bg: #008080; --panel: #c0c0c0; --panel2: #d4d0c8; --border: #808080; --purple: #000080; --purple2: #000080; --text: #000; --muted: #222; --green: #004000; }
+        html, html[data-secret] { --bg: #008080; --panel: #c0c0c0; --panel2: #c0c0c0; --border: #808080; --purple: #000; --purple2: #000080; --text: #000; --muted: #000; --green: #000; }
         body, body .hero { background: #008080 !important; color: #000; font-family: "Times New Roman", serif !important; }
-        body :is(nav, .feature, .os-card, .download-panel, .notes, .asset, .button, .setup, .secret, .mapwin, #mode, #look, main > a) { background: #c0c0c0 !important; color: #000 !important; border: 3px outset #fff !important; border-radius: 0 !important; box-shadow: none !important; }
+        body :is(nav, .feature, .os-card, .download-panel, .notes, .asset, .button, .setup, .secret, .mapwin, .invite, #mode, #look, main > a, .wiki-sidebar) { background: #c0c0c0 !important; color: #000 !important; border: 3px outset #fff !important; border-radius: 0 !important; box-shadow: none !important; }
+        body :is(.feature, .os-card, .download-panel, .notes, .setup, .secret, .mapwin, .wiki-sidebar, .nav-links) *:not(.term-bar, .term-bar *, header, header *) { color: #000 !important; }
         body :is(h1, h2, h3, .logo, .button) { font-family: "Times New Roman", serif !important; text-shadow: none !important; }
-        body .hero :is(h1, h1 span, p, .eyebrow, .status), body section > .container > :is(h2, p, .section-label) { color: #fff !important; }
-        body :is(.term-bar, .secret header, .mapwin header, .ticker) { background: #000080 !important; color: #fff !important; }`;
+        body h2::after, body .logo::before { display: none; }
+        body .hero :is(h1, h1 span, p, .eyebrow, .status, .status span), body section > .container > :is(h2, p, .section-label), body footer, body footer * { color: #fff !important; }
+        body :is(.term-bar, .secret header, .mapwin header, .invite header, .ticker), body :is(.term-bar, .secret header, .mapwin header) * { background-color: #000080 !important; color: #fff !important; }
+        body :is(.setup input, .setup pre, .invite input) { background: #fff !important; color: #000 !important; border: 2px inset #fff !important; }
+        body .mapwin svg { background: #000080; }
+        body .mapwin path { fill: #c0c0c0; stroke: #000; }`;
         document.head.append(style);
+    }
+
+    // Frozen: icy all year, Christmas in December (the visitor's own calendar)
+    if (look === "frozen" && !oldPage) {
+        const xmas = new Date().getMonth() === 11;
+        const [bg, panel, line, main, strong, text, soft] = xmas
+            ? ["#0d2b1d", "#14402b", "#e8d9a0", "#ff6b6b", "#b3202a", "#fffaf0", "#cfe8d6"]
+            : ["#eaf6ff", "#ffffff", "#9fd0f0", "#0f6ca8", "#1583c4", "#0b2f4a", "#416884"];
+        const style = document.createElement("style");
+        style.textContent = `
+        html, html[data-secret] { --bg: ${bg}; --panel: ${panel}; --panel2: ${panel}; --border: ${line}; --purple: ${main}; --purple2: ${strong}; --text: ${text}; --muted: ${soft}; --green: ${main}; }
+        body, body .hero, body nav:not(.wiki-sidebar) { background-color: ${bg} !important; color: ${text}; }
+        body .hero { background-image: none !important; }
+        body :is(.feature, .os-card, .download-panel, .notes, .asset, .button, .setup, .secret, .mapwin, .invite, #mode, #look, main > a, .wiki-sidebar) { background: ${panel} !important; color: ${text} !important; border-color: ${line} !important; border-radius: 10px; box-shadow: 4px 4px 0 ${line} !important; }
+        body :is(.setup input, .setup pre) { background: ${bg} !important; color: ${text} !important; border: 2px solid ${line} !important; }
+        body h1, body h1 span { color: ${main} !important; text-shadow: none !important; }
+        body :is(.term-bar, .secret header, .mapwin header, .invite header, .ticker, .button.primary) { background: ${strong} !important; color: #fff !important; }
+        body .mapwin svg { background: ${xmas ? "#08170f" : "#bfe3fa"}; }
+        body .mapwin path { fill: ${panel}; stroke: ${main}; }`;
+        document.head.append(style);
+        // Slow snow, no flashing
+        document.addEventListener("DOMContentLoaded", () => {
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            for (let i = 0; i < 24; i++) {
+                const flake = document.createElement("div");
+                flake.textContent = "*";
+                flake.style.cssText = `position:fixed;top:0;left:${Math.random() * 100}vw;z-index:35;pointer-events:none;font:${12 + i % 3 * 4}px monospace;color:${xmas ? "#fff" : "#6bb8e8"}`;
+                document.body.append(flake);
+                flake.animate([{ translate: "0 -20px" }, { translate: `${i % 2 ? 40 : -40}px 100vh` }],
+                    { duration: 12000 + i * 500, delay: -i * 900, iterations: Infinity });
+            }
+        });
     }
 
     if (look === "furry" && !oldPage) {
@@ -150,12 +188,17 @@
         };
         if (admin) menu("mode", "Mode", "tash-mode", mode, [["pro", "Professional"], ["normal", "Normal"], ["fun", "Full"]]
             .concat(full ? [["fulladmin", "Full Admin...?"]] : []));
-        if (admin || uwu || retro) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
-            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : []));
+        if (admin || uwu || retro || frozen) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
+            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : [],
+                frozen ? [["frozen", new Date().getMonth() === 11 ? "Frozen (Xmas)" : "Frozen"]] : []));
     });
 
     // Open dialogs as normal floating windows, so the page stays usable
-    HTMLDialogElement.prototype.showModal = function () { this.show(); };
+    HTMLDialogElement.prototype.showModal = function () {
+        // Float it before opening, or focusing it scrolls the page to the bottom
+        this.classList.add("win");
+        this.show();
+    };
 
     const style = document.createElement("style");
     style.textContent = `
