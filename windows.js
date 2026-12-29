@@ -24,6 +24,48 @@
     if (window !== window.top) return; // not inside the Snake or demo frames
     const oldPage = location.pathname.startsWith("/retro");
 
+    // Original drawings made for this site
+    const svg = (box, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="100%">${body}</svg>`;
+    const catArt = (fur, asleep) => svg("0 0 80 80", `
+        <path d="M58 62q20-4 12-24" fill="none" stroke="${fur}" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="40" cy="60" rx="22" ry="17" fill="${fur}"/>
+        <path d="M17 34L18 8l17 13zM63 34L62 8 45 21z" fill="${fur}"/>
+        <path d="M21 24l1-10 8 7zM59 24l-1-10-8 7z" fill="#ffb3d1"/>
+        <circle cx="40" cy="35" r="23" fill="${fur}"/>
+        ${asleep
+            ? '<path d="M26 34q5 5 10 0M44 34q5 5 10 0" fill="none" stroke="#3a1830" stroke-width="2.5" stroke-linecap="round"/>'
+            : '<ellipse cx="31" cy="33" rx="4" ry="5.5" fill="#3a1830"/><ellipse cx="49" cy="33" rx="4" ry="5.5" fill="#3a1830"/><circle cx="32.5" cy="31" r="1.5" fill="#fff"/><circle cx="50.5" cy="31" r="1.5" fill="#fff"/>'}
+        <path d="M37 41h6l-3 3.5z" fill="#e0559c"/>
+        <path d="M34 47q3 3 6 0q3 3 6 0M22 41L6 38M22 46L7 49M58 41l16-3M58 46l15 3" fill="none" stroke="#3a1830" stroke-width="1.5" stroke-linecap="round"/>
+        <ellipse cx="31" cy="74" rx="8" ry="5" fill="#fff"/><ellipse cx="49" cy="74" rx="8" ry="5" fill="#fff"/>`);
+    const FUR = ["#f6a5c8", "#f2b47a", "#c9b6e8", "#f3dcc2", "#b9a39a", "#8f8a99"];
+    const anyCat = i => catArt(FUR[i % FUR.length], i % 5 === 3);
+    const treeArt = svg("0 0 80 100", `
+        <rect x="34" y="82" width="12" height="16" fill="#7a4a24"/>
+        <path d="M40 8L66 42H52l20 26H56l20 18H4l20-18H8l20-26H14z" fill="#1f8a4c"/>
+        <path d="M40 1l3 7h7l-6 5 3 8-7-5-7 5 3-8-6-5h7z" fill="#ffd43b"/>
+        <g fill="#ff5a5a"><circle cx="33" cy="36" r="4"/><circle cx="50" cy="62" r="4"/><circle cx="24" cy="78" r="4"/></g>
+        <g fill="#4dabf7"><circle cx="47" cy="34" r="3.5"/><circle cx="30" cy="60" r="3.5"/><circle cx="56" cy="79" r="3.5"/></g>`);
+    const snowmanArt = svg("0 0 80 100", `
+        <path d="M20 58L4 44M60 58l16-14" stroke="#7a4a24" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="40" cy="74" r="24" fill="#fff"/><circle cx="40" cy="39" r="17" fill="#fff"/>
+        <path d="M23 26h34M29 26V8h22v18" stroke="#222" stroke-width="5" fill="#222"/>
+        <path d="M24 52q16 9 32 0l2 7q-18 10-36 0z" fill="#d6333f"/>
+        <g fill="#222"><circle cx="34" cy="36" r="2.5"/><circle cx="46" cy="36" r="2.5"/><circle cx="40" cy="68" r="2.5"/><circle cx="40" cy="79" r="2.5"/></g>
+        <path d="M40 41l15 4-15 3z" fill="#f08c2e"/>`);
+    const giftArt = svg("0 0 80 80", `
+        <rect x="10" y="32" width="60" height="44" rx="3" fill="#d6333f"/><rect x="6" y="22" width="68" height="16" rx="3" fill="#e8505a"/>
+        <path d="M35 22h10v54H35z" fill="#ffd43b"/>
+        <path d="M40 22C20 22 18 2 32 8q8 5 8 14q0-9 8-14c14-6 12 14-8 14z" fill="#ffd43b"/>`);
+    const picture = (className, drawing, css = "") => {
+        const el = document.createElement("div");
+        el.className = className;
+        el.innerHTML = drawing;
+        el.style.cssText = css;
+        el.setAttribute("aria-hidden", "true");
+        return el;
+    };
+
     // After the retro "rm -rf": blank for a while (refreshing won't help), then rebuild
     if (broken) {
         const blank = document.createElement("style");
@@ -96,31 +138,25 @@
         body :is(.term-bar, .secret header, .mapwin header, .invite header, .ticker) { background: repeating-linear-gradient(45deg, #b3202a 0 14px, #e9e4da 14px 20px, #b3202a 20px 34px) !important; text-shadow: 1px 1px 2px #000, 0 0 4px #000; }
         body :is(.feature, .os-card, .download-panel, .notes, .setup, .secret, .mapwin) { border-top: 8px solid #fff !important; }
         .lights { position: fixed; left: 0; right: 0; top: 0; height: 14px; z-index: 60; pointer-events: none; border-top: 2px solid #1c7a45; background: radial-gradient(circle at 12px 8px, #ff4d4d 5px, transparent 6px), radial-gradient(circle at 44px 8px, #ffd43b 5px, transparent 6px), radial-gradient(circle at 76px 8px, #4dabf7 5px, transparent 6px), radial-gradient(circle at 108px 8px, #51cf66 5px, transparent 6px); background-size: 128px 14px; }
-        .deco { position: absolute; z-index: 1; pointer-events: none; white-space: pre; font: 700 13px/1.1 monospace; color: #7ee0a0; }
+        .deco { position: absolute; z-index: 1; width: 72px; pointer-events: none; }
+        body .hero { background-color: transparent !important; }
         .xmas-banner { display: block; text-align: center; white-space: pre; overflow: hidden; font: 700 15px/1.6 monospace; color: #ffd43b; }
-        @media (max-width: 900px) { .deco { font-size: 9px; opacity: .4; } }` : ""}`;
+        @media (max-width: 900px) { .deco { width: 34px; opacity: .45; } }` : ""}`;
         document.head.append(style);
         // Christmas decorations, all ASCII and all still
         document.addEventListener("DOMContentLoaded", () => {
             if (!xmas) return;
-            const add = (parent, className, text, css = "", first = false) => {
-                const el = document.createElement("div");
-                el.className = className;
-                el.textContent = text;
-                el.style.cssText = css;
-                el.setAttribute("aria-hidden", "true");
-                first ? parent.prepend(el) : parent.append(el);
-            };
             document.body.style.position = "relative";
-            add(document.body, "lights", "");
-            const tree = "    *\n   /o\\\n  /. .\\\n /o . o\\\n/_______\\\n   |_|";
-            const snowman = "   _===_\n   (o.o)\n  <( : )>\n   ( : )";
-            const gift = "  _\\/_\n |__||__|\n |__||__|";
+            document.body.append(picture("lights", ""));
+            const things = [treeArt, snowmanArt, treeArt, giftArt];
             for (let i = 0; i < 18; i++)
-                add(document.body, "deco", [tree, snowman, tree, gift][i % 4],
-                    `${i % 2 ? "right" : "left"}:${6 + i * 7 % 18}px;top:${5 + i * 5.1}%`);
-            document.querySelectorAll("section").forEach(section =>
-                add(section, "xmas-banner", "*  ~  o  ~  *  ~  MERRY TASHMAS  ~  *  ~  o  ~  *", "", true));
+                document.body.append(picture("deco", things[i % 4],
+                    `${i % 2 ? "right" : "left"}:${6 + i * 7 % 18}px;top:${5 + i * 5.1}%`));
+            document.querySelectorAll("section").forEach(section => {
+                const banner = picture("xmas-banner", "");
+                banner.textContent = "MERRY TASHMAS";
+                section.prepend(banner);
+            });
         });
         // Slow snow, no flashing
         document.addEventListener("DOMContentLoaded", () => {
@@ -128,7 +164,7 @@
             for (let i = 0; i < 24; i++) {
                 const flake = document.createElement("div");
                 flake.textContent = "*";
-                flake.style.cssText = `position:fixed;top:0;left:${Math.random() * 100}vw;z-index:35;pointer-events:none;font:${12 + i % 3 * 4}px monospace;color:${xmas ? "#fff" : "#6bb8e8"}`;
+                flake.style.cssText = `position:fixed;top:0;left:${Math.random() * 100}vw;z-index:-1;pointer-events:none;font:${12 + i % 3 * 4}px monospace;color:${xmas ? "#fff" : "#6bb8e8"}`;
                 document.body.append(flake);
                 flake.animate([{ translate: "0 -20px" }, { translate: `${i % 2 ? 40 : -40}px 100vh` }],
                     { duration: 12000 + i * 500, delay: -i * 900, iterations: Infinity });
@@ -169,36 +205,32 @@
         html[data-mode="furry"] main > a.primary { background: #e0559c !important; color: #fff !important; }
         html[data-mode="furry"] main > a:hover { background: #ffc2e2 !important; color: #4a1636 !important; }
         html[data-mode="furry"] body { position: relative; }
-        .side-cat { position: absolute; z-index: 1; pointer-events: none; white-space: pre; font: 700 13px/1.15 monospace; color: #e0559c; }
-        @media (max-width: 900px) { .side-cat { font-size: 9px; opacity: .35; } }
+        .side-cat { position: absolute; z-index: 1; width: 70px; pointer-events: none; }
+        @media (max-width: 900px) { .side-cat { width: 34px; opacity: .45; } }
         /* cats */
-        html[data-mode="furry"] :is(.feature, .os-card, .download-panel)::before { content: "/\\\\_/\\\\  =^.^="; display: block; white-space: pre; font: 700 12px monospace; color: #e0559c; }
-        .kitty { position: fixed; z-index: 30; margin: 0; font: 700 13px/1.15 monospace; color: #c2367f; pointer-events: none; white-space: pre; background: none !important; }
-        .kitty-row { display: block; text-align: center; font: 700 14px/1.2 monospace; color: #e0559c; white-space: pre; overflow: hidden; }`;
+        html[data-mode="furry"] :is(.feature, .os-card, .download-panel)::before { content: ""; display: block; flex-shrink: 0; width: 46px; height: 46px; margin-bottom: 4px; background: url("data:image/svg+xml,${encodeURIComponent(catArt("#f6a5c8"))}") center / contain no-repeat; }
+        .kitty { position: fixed; z-index: 30; pointer-events: none; }
+        .kitty-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }`;
         document.head.append(kitty);
 
         document.addEventListener("DOMContentLoaded", () => {
-            const cat = (text, className, style = "") => {
-                const element = document.createElement("div");
-                element.className = className;
-                element.textContent = text;
-                element.style.cssText = style;
-                element.setAttribute("aria-hidden", "true");
-                return element;
-            };
-            const faces = [" /\\_/\\\n( o.o )\n > ^ <", " /\\_/\\\n( ^.^ )\n (\")(\")", " |\\__/,|\n |_ _ |\n ( T )", " /\\_/\\\n( -.- ) zZ\n  u u"];
             // Painted onto the page, so they scroll away with it
-            for (let i = 0; i < 28; i++) {
+            for (let i = 0; i < 44; i++) {
                 const side = i % 2 ? "right" : "left";
-                const top = 3 + i * 3.4; // percent of the page height
-                document.body.append(cat(faces[(i + (i >> 2)) % faces.length], "side-cat",
-                    `${side}:${4 + (i * 7) % 22}px;top:${top}%`));
+                document.body.append(picture("side-cat", anyCat(i + (i >> 3)),
+                    `${side}:${2 + (i * 13) % 34}px;top:${2 + i * 2.18}%;rotate:${(i % 5 - 2) * 6}deg`));
             }
-            document.querySelectorAll("section, main").forEach((part, i) =>
-                part.prepend(cat(["=^..^=   =^..^=   =^..^=", "~(=^.^)   (^.^=)~", "/\\_/\\   /\\_/\\   /\\_/\\"][i % 3], "kitty-row")));
-            const walker = cat("=^._.^=~  nya", "kitty", "bottom:6px;left:0;font-size:18px");
-            document.body.append(walker);
-            walker.animate([{ translate: "-160px 0" }, { translate: "100vw 0" }], { duration: 18000, iterations: Infinity });
+            document.querySelectorAll("section, main").forEach((part, n) => {
+                const row = picture("kitty-row", "");
+                for (let i = 0; i < 9; i++) row.append(picture("", anyCat(i + n), "width:44px"));
+                part.prepend(row);
+            });
+            ["0s", "-7s", "-14s"].forEach((delay, i) => {
+                const walker = picture("kitty", anyCat(i * 2), "bottom:0;left:0;width:56px");
+                document.body.append(walker);
+                walker.animate([{ translate: "-80px 0" }, { translate: "100vw 0" }],
+                    { duration: 21000, delay: i * -7000, iterations: Infinity });
+            });
         });
     }
     if (window !== window.top) return; // not inside the Snake or demo frames
