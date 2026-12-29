@@ -1,6 +1,7 @@
 // Makes every window draggable, minimisable and full screen
 (() => {
     // Site mode: "pro", "normal" (default) or "fun"
+    let noascii = false, memes = false, mod = "";
     let mode = "normal", admin = false, full = false, look = "default", uwu = false, retro = false, frozen = false, broken = 0;
     try {
         const get = key => localStorage.getItem(key);
@@ -14,6 +15,9 @@
         look = get("tash-look") || look;
         uwu = get("tash-uwu") === "1" || look === "furry";
         retro = get("tash-retro") === "1";
+        noascii = get("tash-noascii") === "1";
+        memes = get("tash-memes") === "1";
+        mod = mode === "pro" ? "" : get("tash-mod") || "";
         frozen = get("tash-frozen") === "1";
         broken = Number(get("tash-broken")) || 0;
     } catch {}
@@ -57,10 +61,20 @@
         <rect x="10" y="32" width="60" height="44" rx="3" fill="#d6333f"/><rect x="6" y="22" width="68" height="16" rx="3" fill="#e8505a"/>
         <path d="M35 22h10v54H35z" fill="#ffd43b"/>
         <path d="M40 22C20 22 18 2 32 8q8 5 8 14q0-9 8-14c14-6 12 14-8 14z" fill="#ffd43b"/>`);
-    const picture = (className, drawing, css = "") => {
+    const drawn = mod === "noascii" || mod === "both";
+    const FACES = [" /\\_/\\\n( o.o )\n > ^ <", " /\\_/\\\n( ^.^ )\n (\")(\")", " |\\__/,|\n |_ _ |\n ( T )",
+        " /\\_/\\\n( -.- ) zZ\n  u u", " /\\_/\\\n( >w< )\n  nya", "  ^~^\n ('Y')\n /   \\\n(\\|||/)"];
+    const TREE = "    *\n   /o\\\n  /. .\\\n /o . o\\\n/_______\\\n   |_|";
+    const SNOWMAN = "   _===_\n   (o.o)\n  <( : )>\n   ( : )";
+    const GIFT = "  _\\/_\n |__||__|\n |__||__|";
+    const picture = (className, drawing, css = "", text = "") => {
         const el = document.createElement("div");
         el.className = className;
-        el.innerHTML = drawing;
+        if (drawn || !text) el.innerHTML = drawing;
+        else {
+            el.textContent = text;
+            el.className += " ascii";
+        }
         el.style.cssText = css;
         el.setAttribute("aria-hidden", "true");
         return el;
@@ -105,6 +119,49 @@
         document.head.append(style);
     }
 
+    // Meme theme: every section gets a different look, all of them still
+    if (look === "meme" && !oldPage) {
+        const style = document.createElement("style");
+        const part = (where, bg, ink, font) => `body ${where}, body ${where} :is(.feature, .os-card, .download-panel, .notes, .asset, .button, .wiki-sidebar, .channels button) { background: ${bg} !important; color: ${ink} !important; font-family: ${font} !important; border-color: ${ink} !important; }
+            body ${where} :is(h1, h1 span, h2, h3, p, a, small, strong, div, span, li) { color: ${ink} !important; text-shadow: none !important; }`;
+        style.textContent = [
+            part("nav:not(.wiki-sidebar)", "#ffe600", "#000", "Impact, sans-serif"),
+            part(".hero", "#2b0a3d", "#ff7ad9", "Impact, sans-serif"),
+            part("#downloads", "#c0c0c0", "#000080", "'Times New Roman', serif"),
+            part("#features", "#fff36b", "#d6006c", "'Comic Sans MS', cursive"),
+            part("#wiki", "#000000", "#39ff6a", "'Courier New', monospace"),
+            part("#release-notes", "#ffe0f0", "#7a1f56", "'Comic Sans MS', cursive"),
+            part("#changelog", "#04121c", "#5fd4ff", "Georgia, serif"),
+            part("#map", "#120b00", "#ffc14d", "'Courier New', monospace"),
+            "body .feature:nth-child(odd) { rotate: -1.5deg; } body .feature:nth-child(even) { rotate: 1.5deg; }"
+        ].join("\n");
+        document.head.append(style);
+    }
+
+    if ((mod === "meme" || mod === "both") && !oldPage) {
+        const words = [["CONTROL YOUR", "GLOW UP YOUR"], ["ENVIRONMENT.", "SETUP FR."], ["DOWNLOAD", "YOINK"], ["Download", "Yoink"],
+            ["Features", "Flexes"], ["Plugins", "DLC"], ["PLUGINS", "DLC"], ["Wiki", "Lore"], ["Account", "Aura"],
+            ["Release notes", "The tea"], ["Changelog", "What bro cooked"], ["Built for your workflow.", "Built different."],
+            ["System Monitoring", "PC Stalking"], ["Service Management", "Babysitting Services"], ["Terminal First", "Grass Never"],
+            ["VIEW SOURCE CODE", "PEEK THE SAUCE"], ["ALL RELEASES", "THE WHOLE LORE"], ["Who’s here", "Who pulled up"],
+            ["Docker Control", "Container Zoo"], ["App Catalog", "Loot Box"], ["Device Map", "Where Y’all At"], ["GitHub", "The Hub (no, the other one)"]];
+        const swap = root => {
+            const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+                // Never rewrite code, notes, or anything visitors typed
+                if (node.parentElement?.closest("script, style, pre, select, .notes, .wiki-page, .map-node, .term-screen")) continue;
+                let text = node.nodeValue;
+                words.forEach(([from, to]) => text = text.replace(from, to));
+                if (text !== node.nodeValue) node.nodeValue = text;
+            }
+        };
+        document.addEventListener("DOMContentLoaded", () => {
+            swap(document.body);
+            new MutationObserver(list => list.forEach(change => change.addedNodes.forEach(node =>
+                node.nodeType === 1 && swap(node)))).observe(document.body, { childList: true, subtree: true });
+        });
+    }
+
     // Frozen: icy all year, Christmas in December (the visitor's own calendar)
     if (look === "frozen" && !oldPage) {
         const xmas = new Date().getMonth() === 11;
@@ -140,6 +197,7 @@
         .lights { position: fixed; left: 0; right: 0; top: 0; height: 14px; z-index: 60; pointer-events: none; border-top: 2px solid #1c7a45; background: radial-gradient(circle at 12px 8px, #ff4d4d 5px, transparent 6px), radial-gradient(circle at 44px 8px, #ffd43b 5px, transparent 6px), radial-gradient(circle at 76px 8px, #4dabf7 5px, transparent 6px), radial-gradient(circle at 108px 8px, #51cf66 5px, transparent 6px); background-size: 128px 14px; }
         .deco { position: absolute; z-index: 1; width: 72px; pointer-events: none; }
         body .hero { background-color: transparent !important; }
+        .deco.ascii { color: #7ee0a0; }
         .xmas-banner { display: block; text-align: center; white-space: pre; overflow: hidden; font: 700 15px/1.6 monospace; color: #ffd43b; }
         @media (max-width: 900px) { .deco { width: 34px; opacity: .45; } }` : ""}`;
         document.head.append(style);
@@ -148,10 +206,10 @@
             if (!xmas) return;
             document.body.style.position = "relative";
             document.body.append(picture("lights", ""));
-            const things = [treeArt, snowmanArt, treeArt, giftArt];
+            const things = [[treeArt, TREE], [snowmanArt, SNOWMAN], [treeArt, TREE], [giftArt, GIFT]];
             for (let i = 0; i < 18; i++)
-                document.body.append(picture("deco", things[i % 4],
-                    `${i % 2 ? "right" : "left"}:${6 + i * 7 % 18}px;top:${5 + i * 5.1}%`));
+                document.body.append(picture("deco", things[i % 4][0],
+                    `${i % 2 ? "right" : "left"}:${6 + i * 7 % 18}px;top:${5 + i * 5.1}%`, things[i % 4][1]));
             document.querySelectorAll("section").forEach(section => {
                 const banner = picture("xmas-banner", "");
                 banner.textContent = "MERRY TASHMAS";
@@ -208,25 +266,29 @@
         .side-cat { position: absolute; z-index: 1; width: 70px; pointer-events: none; }
         @media (max-width: 900px) { .side-cat { width: 34px; opacity: .45; } }
         /* cats */
-        html[data-mode="furry"] :is(.feature, .os-card, .download-panel)::before { content: ""; display: block; flex-shrink: 0; width: 46px; height: 46px; margin-bottom: 4px; background: url("data:image/svg+xml,${encodeURIComponent(catArt("#f6a5c8"))}") center / contain no-repeat; }
+        html[data-mode="furry"] :is(.feature, .os-card, .download-panel)::before { ${drawn
+            ? `content: ""; display: block; flex-shrink: 0; width: 46px; height: 46px; margin-bottom: 4px; background: url("data:image/svg+xml,${encodeURIComponent(catArt("#f6a5c8"))}") center / contain no-repeat;`
+            : `content: "/\\\\_/\\\\  =^.^="; display: block; white-space: pre; font: 700 12px monospace; color: #e0559c;`} }
+        .ascii { white-space: pre; width: auto !important; font: 700 13px/1.15 monospace; color: #c2367f; text-align: left; }
         .kitty { position: fixed; z-index: 30; pointer-events: none; }
         .kitty-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }`;
         document.head.append(kitty);
 
         document.addEventListener("DOMContentLoaded", () => {
             // Painted onto the page, so they scroll away with it
-            for (let i = 0; i < 44; i++) {
+            for (let i = 0; i < 60; i++) {
                 const side = i % 2 ? "right" : "left";
                 document.body.append(picture("side-cat", anyCat(i + (i >> 3)),
-                    `${side}:${2 + (i * 13) % 34}px;top:${2 + i * 2.18}%;rotate:${(i % 5 - 2) * 6}deg`));
+                    `${side}:${2 + (i * 13) % 34}px;top:${2 + i * 1.6}%;rotate:${(i % 5 - 2) * 6}deg`,
+                    FACES[(i + (i >> 2)) % FACES.length]));
             }
             document.querySelectorAll("section, main").forEach((part, n) => {
                 const row = picture("kitty-row", "");
-                for (let i = 0; i < 9; i++) row.append(picture("", anyCat(i + n), "width:44px"));
+                for (let i = 0; i < 9; i++) row.append(picture("", anyCat(i + n), drawn ? "width:44px" : "", FACES[(i + n) % FACES.length]));
                 part.prepend(row);
             });
             ["0s", "-7s", "-14s"].forEach((delay, i) => {
-                const walker = picture("kitty", anyCat(i * 2), "bottom:0;left:0;width:56px");
+                const walker = picture("kitty", anyCat(i * 2), "bottom:0;left:0" + (drawn ? ";width:56px" : ""), "=^._.^=~ nya");
                 document.body.append(walker);
                 walker.animate([{ translate: "-80px 0" }, { translate: "100vw 0" }],
                     { duration: 21000, delay: i * -7000, iterations: Infinity });
@@ -261,8 +323,12 @@
         };
         if (admin) menu("mode", "Mode", "tash-mode", mode, [["pro", "Professional"], ["normal", "Normal"], ["fun", "Full"]]
             .concat(full ? [["fulladmin", "Full Admin...?"]] : []));
-        if (admin || uwu || retro || frozen) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
-            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : [],
+        const mods = [["", "No modifier"]]
+            .concat(noascii ? [["noascii", "No ASCII"]] : [], memes ? [["meme", "Meme words"]] : [],
+                noascii && memes ? [["both", "No ASCII + Memes"]] : []);
+        if (mods.length > 1 && mode !== "pro") menu("mod", "Modifier", "tash-mod", mod, mods);
+        if (admin || uwu || retro || frozen || memes) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
+            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : [], memes ? [["meme", "Meme"]] : [],
                 frozen ? [["frozen", new Date().getMonth() === 11 ? "Frozen (Xmas)" : "Frozen"]] : []));
     });
 
@@ -295,6 +361,7 @@
     /* page terminals stay under the nav bar, unless full screen */
     .term.win:not(dialog):not(.max):not(.min) { z-index: auto !important; }
     .term.win.max { z-index: 100 !important; }
+    #mod { order: 101; font: 700 12px monospace; background: #18181f; color: #eeeef5; border: 2px solid #8b5cf6; padding: 6px 8px; cursor: pointer; }
     #look { order: 100; font: 700 12px monospace; background: #18181f; color: #eeeef5; border: 2px solid #8b5cf6; padding: 6px 8px; cursor: pointer; }
     #mode { order: 99; margin-left: auto; font: 700 12px monospace; background: #18181f; color: #eeeef5; border: 2px solid #8b5cf6; box-shadow: 4px 4px 0 #2a2140; padding: 6px 8px; cursor: pointer; }
     .win-grip { align-self: flex-end; flex-shrink: 0; display: block; margin: auto 0 0 auto; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #8b5cf6 50%); }

@@ -2,7 +2,7 @@
 (() => {
     if (window !== window.top) return;
     const KEYS = ["mode", "look", "admin", "fulladmin", "retro", "uwu", "theme",
-        "demo-theme", "date", "frozen", "ice", "map", "map-id", "map-pin"].map(k => "tash-" + k);
+        "demo-theme", "date", "frozen", "ice", "noascii", "mod", "memes", "eggs-found", "map", "map-id", "map-pin"].map(k => "tash-" + k);
     const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
     const set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
     const snapshot = () => JSON.stringify(Object.fromEntries(

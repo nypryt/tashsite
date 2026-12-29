@@ -433,7 +433,17 @@
             neofetch: () => say(neofetch()),
             coffee: () => say(coffee),
             grant: () => say("grant: permission denied (are you root?)"),
+            website: () => say("website: permission denied (try sudo)"),
             sudo: (name, ...args) => {
+                if (name === "website") {
+                    if (args.join(" ") !== "--no-ascii") return say("usage: sudo website --no-ascii");
+                    try {
+                        localStorage.setItem("tash-noascii", "1");
+                        localStorage.setItem("tash-mod", "noascii");
+                    } catch {}
+                    say("ascii removed. No ASCII modifier unlocked, reloading...");
+                    return setTimeout(() => location.reload(), 1500);
+                }
                 if (name === "grant") {
                     if (args.join(" ") === "guest@tash --full-admin-access") {
                         secret = "";
@@ -754,6 +764,22 @@ RATIO + L + page not found`;
 
     window.tashEggs = { sus, gravity, ratio, bro, fortune, sl, "git blame": blame, "touch grass": grass };
 
+    // Find all 9 (the 8 words plus falling asleep) to unlock the Meme theme
+    const found = name => {
+        try {
+            const list = new Set(JSON.parse(localStorage.getItem("tash-eggs-found") || "[]"));
+            list.add(name);
+            localStorage.setItem("tash-eggs-found", JSON.stringify([...list]));
+            if (list.size >= 9 && localStorage.getItem("tash-memes") !== "1") {
+                localStorage.setItem("tash-memes", "1");
+                setTimeout(() => alert("9/9 found. Meme theme and Meme words unlocked! Reload to use them."), 800);
+            }
+        } catch {}
+    };
+    Object.entries(window.tashEggs).forEach(([name, run]) => {
+        window.tashEggs[name] = (...args) => { found(name); return run(...args); };
+    });
+
     // The shell can follow you to the main page, but typing only works on the 404 page
     if (document.getElementById("hero-download")) return;
 
@@ -786,6 +812,7 @@ RATIO + L + page not found`;
             zs.textContent = "z Z z -_-";
             zs.style.cssText = "position:fixed;top:12vh;right:12vw;z-index:40;font:700 34px monospace;color:#a78bfa;pointer-events:none";
             document.body.append(zs);
+            found("sleep");
             zs.animate([{ translate: "0 0" }, { translate: "0 -18px" }], { duration: 2000, direction: "alternate", iterations: Infinity });
         }, 60000);
     };
