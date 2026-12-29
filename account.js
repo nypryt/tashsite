@@ -62,6 +62,21 @@
 
         if (get("tash-code-web")) {
             add("p", { textContent: "Logged in. Your modes, themes, secrets and map pin are saved." });
+            button("MY DASHBOARD", async () => {
+                const { dash, at } = await api("dash", get("tash-code-web"));
+                if (!dash) {
+                    note.textContent = "Nothing uploaded yet. Run: tash net websync";
+                    return;
+                }
+                note.textContent = "Last upload: " + new Date(at).toLocaleString();
+                box.querySelector(".dash")?.remove();
+                const view = add("div", { className: "dash", style: "max-height:45vh;overflow:auto" });
+                Object.entries(dash).forEach(([title, items]) => {
+                    view.append(Object.assign(document.createElement("h3"), { textContent: title }));
+                    items.forEach(item => view.append(Object.assign(document.createElement("div"),
+                        { textContent: [item.name, item.info, item.state].filter(Boolean).join("  |  ") })));
+                });
+            });
             button("LOG OUT", async () => { await push(); logout(); });
             let sure = false;
             button("DELETE ACCOUNT", async () => {
