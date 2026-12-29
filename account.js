@@ -41,6 +41,71 @@
         if (KEYS.some(k => (data[k] ?? null) !== get(k))) apply(data);
     }
 
+    // View-only dashboard, refreshed while it is open
+    function dashboard() {
+        document.getElementById("dashboard")?.remove();
+        const el = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
+        if (!document.getElementById("dash-style")) {
+            const style = el("style", "");
+            style.id = "dash-style";
+            style.textContent = `
+            .term.setup#dashboard { width: min(900px, 94vw); font: 13px/1.5 "Segoe UI", Arial, sans-serif; }
+            #dashboard .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 14px; }
+            #dashboard .card { border: 1px solid var(--border, #30303c); padding: 12px 14px; max-height: 260px; overflow: auto; }
+            #dashboard h3 { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted, #92929f); margin-bottom: 8px; }
+            #dashboard .row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--border, #30303c); overflow-wrap: anywhere; }
+            #dashboard .dot { display: inline-block; width: 7px; height: 7px; margin-right: 8px; background: #6b6b78; }
+            #dashboard .dot.up { background: var(--green, #7ee0ae); }
+            #dashboard .bar { height: 4px; background: var(--border, #30303c); margin-bottom: 6px; }
+            #dashboard .bar i { display: block; height: 100%; background: var(--purple2, #8b5cf6); }
+            #dashboard .status { padding: 10px 14px 0; color: var(--muted, #92929f); }`;
+            document.head.append(style);
+        }
+        const box = el("dialog", "term setup");
+        box.id = "dashboard";
+        box.innerHTML = '<div class="term-bar"><span>TASH Dashboard</span><button type="button" aria-label="Close">X</button></div><div class="status" role="status">Loading...</div><div class="grid"></div>';
+        const status = box.querySelector(".status"), grid = box.querySelector(".grid");
+
+        async function refresh() {
+            try {
+                const { dash, at } = await api("dash", get("tash-code-web"));
+                if (!dash) {
+                    status.textContent = "No data yet. On your device, run: tash net websync --on";
+                    return;
+                }
+                const minutes = Math.round((Date.now() - new Date(at)) / 60000);
+                status.textContent = (minutes < 3 ? "Live" : "Not syncing") + ". Updated " + new Date(at).toLocaleString();
+                grid.replaceChildren(...Object.entries(dash).map(([title, items]) => {
+                    const card = el("section", "card");
+                    card.style.padding = "12px 14px";
+                    card.append(el("h3", "", title));
+                    items.forEach(item => {
+                        const row = el("div", "row"), name = el("span", "");
+                        if (item.state) name.append(el("span", "dot" + (["online", "running"].includes(item.state) ? " up" : "")));
+                        name.append(item.name);
+                        row.append(name, el("span", "", [item.info, item.state].filter(Boolean).join(" - ")));
+                        card.append(row);
+                        const percent = /^(\d+)%$/.exec(item.info || "");
+                        if (percent) {
+                            const bar = el("div", "bar"), fill = el("i", "");
+                            fill.style.width = Math.min(100, percent[1]) + "%";
+                            bar.append(fill);
+                            card.append(bar);
+                        }
+                    });
+                    return card;
+                }));
+            } catch (error) {
+                status.textContent = error.message;
+            }
+        }
+        const timer = setInterval(() => box.isConnected ? refresh() : clearInterval(timer), 30000);
+        box.querySelector("button").onclick = () => box.remove();
+        document.body.append(box);
+        box.showModal();
+        refresh();
+    }
+
     function open() {
         document.getElementById("account")?.remove();
         const box = document.createElement("dialog");
@@ -62,21 +127,7 @@
 
         if (get("tash-code-web")) {
             add("p", { textContent: "Logged in. Your modes, themes, secrets and map pin are saved." });
-            button("MY DASHBOARD", async () => {
-                const { dash, at } = await api("dash", get("tash-code-web"));
-                if (!dash) {
-                    note.textContent = "Nothing uploaded yet. Run: tash net websync";
-                    return;
-                }
-                note.textContent = "Last upload: " + new Date(at).toLocaleString();
-                box.querySelector(".dash")?.remove();
-                const view = add("div", { className: "dash", style: "max-height:45vh;overflow:auto" });
-                Object.entries(dash).forEach(([title, items]) => {
-                    view.append(Object.assign(document.createElement("h3"), { textContent: title }));
-                    items.forEach(item => view.append(Object.assign(document.createElement("div"),
-                        { textContent: [item.name, item.info, item.state].filter(Boolean).join("  |  ") })));
-                });
-            });
+            button("MY DASHBOARD", async () => { box.remove(); dashboard(); });
             button("LOG OUT", async () => { await push(); logout(); });
             let sure = false;
             button("DELETE ACCOUNT", async () => {
