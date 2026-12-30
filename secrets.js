@@ -681,7 +681,6 @@
         }
         else if (hit("neofetch")) open("neofetch", neofetch());
         else if (hit("coffee")) open("coffee", coffee);
-        else if (hit("1337") || hit("hacker") || hit("binary") || /[01]{4}$/.test(typed)) apply("hacker");
         else found = false;
         if (found) typed = "";
         return found;

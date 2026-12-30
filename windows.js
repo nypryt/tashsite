@@ -76,7 +76,13 @@
     #mode, #look, #lang, #mods summary { padding: 6px 8px; cursor: pointer; }
     #mods { order: 101; position: relative; } #lang { order: 102; max-width: 130px; }
     #mods > div { position: absolute; right: 0; top: 36px; z-index: 70; padding: 8px 12px; white-space: nowrap; }
-    #mods label { display: block; cursor: pointer; padding: 3px 0; }`;
+    #mods label { display: block; cursor: pointer; padding: 3px 0; }
+    #settings { position: relative; flex-shrink: 0; margin-left: auto; font: 700 12px monospace; }
+    #settings > summary { cursor: pointer; padding: 6px 10px; border: 2px solid var(--purple2, #8b5cf6); background: var(--panel, #18181f); color: var(--text, #eeeef5); }
+    #settings > div { position: absolute; right: 0; top: calc(100% + 8px); z-index: 80; display: flex; flex-direction: column; gap: 8px; width: 210px; max-height: 75vh; overflow-y: auto; padding: 10px; background: var(--panel, #18181f); border: 2px solid var(--purple2, #8b5cf6); }
+    #settings:not([open]) > div { display: none; }
+    #settings select, #settings #mods { width: 100%; max-width: none; margin: 0; }
+    #settings #mods > div { position: static; margin-top: 4px; }`;
     document.head.append(base);
     const FACES = [" /\\_/\\\n( o.o )\n > ^ <", " /\\_/\\\n( ^.^ )\n (\")(\")", " |\\__/,|\n |_ _ |\n ( T )",
         " /\\_/\\\n( -.- ) zZ\n  u u", " /\\_/\\\n( >w< )\n  nya", "  ^~^\n ('Y')\n /   \\\n(\\|||/)"];
@@ -179,10 +185,20 @@
     }
 
     if (look === "rkmuob" && !oldPage) {
+        const root = document.documentElement;
+        root.dataset.look = "hacker";
+        ["#000000", "#031103", "#39ff6a", "#0f8a32", "#b6ffc6", "#4fbf6b", "#0f5a24"]
+            .forEach((c, i) => root.style.setProperty("--h" + i, c));
         const style = document.createElement("style");
-        style.textContent = `html, html[data-secret] { --bg: #000; --panel: #031103; --panel2: #052005; --border: #0f5a24; --purple: #39ff6a; --purple2: #0f8a32; --text: #b6ffc6; --muted: #4fbf6b; --green: #39ff6a; }
-        body, body .hero, body nav:not(.wiki-sidebar) { background: #000 !important; color: #b6ffc6; font-family: monospace !important; }
-        body :is(h1, h1 span, h2, h3, .logo) { font-family: monospace !important; color: #39ff6a !important; text-shadow: none !important; }`;
+        const on = "html[data-look]:not([data-secret])"; // a Konami theme still wins
+        style.textContent = `
+        ${on} { --bg: var(--h0); --panel: var(--h1); --panel2: var(--h1); --purple: var(--h2); --purple2: var(--h3); --text: var(--h4); --muted: var(--h5); --border: var(--h6); --green: var(--h2); }
+        ${on} body, ${on} nav, ${on} .hero { background-color: var(--h0); color: var(--h4); }
+        ${on} .term, ${on} .term pre { background-color: var(--h0); border-color: var(--h3); color: var(--h4); }
+        ${on} .term-bar, ${on} .bar, ${on} a.primary, ${on} .button.primary { background: var(--h3); border-color: var(--h3); color: #fff; }
+        ${on} h1, ${on} h1 span { color: var(--h2); text-shadow: 5px 5px 0 var(--h6); }
+        ${on} .button, ${on} .os-card, ${on} .feature, ${on} .download-panel, ${on} .notes, ${on} .term { box-shadow: 6px 6px 0 var(--h6); }
+        ${on} .os-card.active { background: var(--h6); }`;
         document.head.append(style);
     }
 
@@ -324,7 +340,19 @@
     document.addEventListener("DOMContentLoaded", () => {
         if (oldPage) return;
         const links = document.querySelector(".nav-links");
-        if (links) links.style.cssText += "flex-wrap:wrap;align-items:center";
+        // One "Settings" button holds mode, theme, modifiers and language
+        let settings = null;
+        if (links) {
+            links.style.cssText += "flex-wrap:nowrap;align-items:center;overflow-x:auto;min-width:0;white-space:nowrap";
+            links.parentElement.style.cssText += "flex-wrap:nowrap;gap:14px";
+            settings = document.createElement("details");
+            settings.id = "settings";
+            settings.innerHTML = "<summary>Settings</summary><div></div>";
+            links.after(settings);
+            document.addEventListener("click", event => {
+                if (!settings.contains(event.target)) settings.open = false;
+            });
+        }
         let placed = 0;
         const menu = (id, label, key, value, options) => {
             const select = document.createElement("select");
@@ -339,7 +367,7 @@
                 window.tashSwitching = true; // don't save open windows on the way out
                 location.reload();
             };
-            if (links) links.append(select);
+            if (settings) settings.lastElementChild.append(select);
             else {
                 select.style.cssText = `position:fixed;top:${12 + 44 * placed++}px;right:12px;z-index:60`;
                 document.body.append(select);
@@ -384,7 +412,7 @@
                 row.append(check, " " + label);
                 box.lastElementChild.append(row);
             });
-            if (links) links.append(box);
+            if (settings) settings.lastElementChild.append(box);
             else {
                 box.style.cssText = `position:fixed;top:${12 + 44 * placed++}px;right:12px;z-index:60`;
                 document.body.append(box);
@@ -406,7 +434,8 @@
             document.cookie = lang.value === "en" ? "googtrans=; path=/; max-age=0" : `googtrans=/en/${lang.value}; path=/`;
             location.reload();
         };
-        if (links) links.append(lang);
+        if (settings) settings.lastElementChild.append(lang);
+        else if (links) links.append(lang);
         if (current !== "en") {
             const holder = Object.assign(document.createElement("div"), { id: "gtr", hidden: true });
             document.body.append(holder);
@@ -416,7 +445,7 @@
                 { src: "https://translate.google.com/translate_a/element.js?cb=tashTranslate" }));
         }
         if (admin || uwu || retro || frozen || memes || locked) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
-            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "bodby"]] : [], locked ? [["rkmuob", "rkmuob"]] : [], memes ? [["meme", "Meme"]] : [],
+            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : [], locked ? [["rkmuob", "Hacker"]] : [], memes ? [["meme", "Meme"]] : [],
                 frozen ? [["frozen", new Date().getMonth() === 11 ? "Frozen (Xmas)" : "Frozen"]] : []));
     });
 
