@@ -492,6 +492,7 @@
                     say("ascii removed. No ASCII modifier unlocked, reloading...");
                     return setTimeout(() => location.reload(), 1500);
                 }
+                if (name === "free" && commands.release) return commands.release(...args);
                 if (name === "grant") {
                     if (args.join(" ") === "guest@tash --full-admin-access") {
                         secret = "";
@@ -562,6 +563,62 @@
             };
         }
 
+        // ---- The trap: everyone who found the bug before you ----
+        let confirming = false;
+        if (!old && (read("tash-admin") === "1")) {
+            commands.history = () => say(history.slice(0, -1).length ? history.slice(0, -1).join("\n")
+                : "1  sudo grant guest@tash --admin-access\n2  sudo grant guest@tash --full-admin-access\n3  ssh -p 22 owner@192.168.1.103\n4  exit\n5  exit\n6  exit\n7  why wont it exit");
+            commands.mail = () => say("From: kai@tash\nSubject: read this BEFORE you type the password\n\nit is not a bug. bugs dont leave the door open on purpose.");
+            commands.man = topic => say(topic === "sudo" ? "SUDO(8)\n\nNAME\n  sudo - dont.\n\nBUGS\n  it is not a bug." : "No manual entry. Try: man sudo");
+        }
+        if (!old && read("tash-owner") === "1") {
+            const stayed = read("tash-ending") === "trapped";
+            Object.assign(files, {
+                "/var": null, "/var/log": null,
+                "/var/log/trap.log": "1982-09-19 user ????   gained sudo. session never closed\n2009-03-02 user mira   gained owner..? session never closed\n2011-11-11 user kai    gained owner..? session never closed\nTODAY      user you    gained owner..? session OPEN",
+                "/home/kai": null,
+                "/home/kai/help.txt": "i thought i won. owner of everything.\nthen the exit button closed the window but not ME.\nif you find a way out, it starts with sudo.",
+                "/home/mira": null,
+                "/home/mira/help.txt": "the date in help.txt is not random.\nit is the day each of us got stuck.\nsudo can do more than take. it can free.",
+                "/home/unknown": null,
+                "/home/unknown/help.txt": "i made the server. i could not leave it either.\nfree ALL of us, or none. --all"
+            });
+            if (stayed) Object.assign(files, { "/home/you": null,
+                "/home/you/help.txt": (read("tash-date") || "today") + "\nyou stayed. someone will find this file." });
+            const others = () => say("kai      pts/0   since 2011\nmira     pts/1   since 2009\n????     pts/2   since 1982\nyou      pts/3   since just now");
+            commands.who = others;
+            commands.ping = () => say("64 bytes from kai: let us out\n64 bytes from mira: do not trust the full sudo\n64 bytes from ????: ... --- ...");
+            commands.uptime = () => say("up 16,000+ days, 3 users cannot log out");
+            commands.date = () => say("Sun 19 Sep 1982. it has been this day for a while.");
+            commands.whoami = () => say("owner. (so were they)");
+            commands.free = () => say("free: permission denied (try sudo)");
+            commands.release = flag => {
+                if (flag !== "--all") return say("free: all of us, or none.");
+                confirming = true;
+                term.write("freeing them costs your owner access. continue? [y/n] ");
+            };
+        }
+        // Answer to the question above
+        const choose = async answer => {
+            confirming = false;
+            const wait = () => new Promise(resolve => setTimeout(resolve, 900));
+            const yes = answer === "y";
+            say(answer);
+            for (const line of yes
+                ? ["closing pts/2 (1982)...", "????: thank you.", "closing pts/1 (2009)...", "mira: tell no one the password.", "closing pts/0 (2011)...", "kai: see u outside fr.", "revoking your owner access...", "", "ENDING 1/2: THE WAY OUT"]
+                : ["kai: oh.", "mira: oh no.", "????: welcome home.", "writing /home/you/help.txt...", "", "ENDING 2/2: ONE MORE IN THE SERVER"]) {
+                say(line);
+                await wait();
+            }
+            write("tash-ending", yes ? "freed" : "trapped");
+            if (yes) {
+                try { localStorage.removeItem("tash-owner"); } catch {}
+                write("tash-mode", "fun");
+            }
+            await wait();
+            location.reload();
+        };
+
         const replace = text => {
             term.write("\b \b".repeat(line.length) + text);
             line = text;
@@ -569,6 +626,10 @@
         let playing = false; // an easter egg is animating
         term.onData(data => {
             if (playing) return;
+            if (confirming) {
+                if (/^[yn]$/i.test(data)) choose(data.toLowerCase());
+                return;
+            }
             if (secret !== null) {
                 if (data === "\x7f") {
                     if (secret) { secret = secret.slice(0, -1); term.write("\b \b"); }
@@ -607,7 +668,7 @@
                 if (window.tashBro) say(["bro…", "be so fr rn x_x", "nah T_T", "-_-"][Math.random() * 4 | 0]);
                 if (Object.hasOwn(commands, name)) commands[name](...args);
                 else if (name) say(`${name}: command not found`);
-                if (!frame && box.open && secret === null) prompt();
+                if (!frame && box.open && secret === null && !confirming) prompt();
             } else if (data === "\x7f") {
                 if (line) replace(line.slice(0, -1));
             } else if (data === "\x1b[A" || data === "\x1b[B") {
@@ -730,6 +791,26 @@
         document.body.append(input);
         footer.onclick = () => input.focus({ preventScroll: true });
     }
+})();
+
+// Signs that someone is still in there
+(() => {
+    const get = key => { try { return localStorage.getItem("tash-" + key); } catch { return null; } };
+    console.log("%cif you are reading this in the console, you are looking the right way. some of us only got out of the window.", "color:#39ff6a;font:13px monospace");
+    if (get("owner") !== "1") return;
+    const title = document.title;
+    document.addEventListener("visibilitychange", () => {
+        document.title = document.hidden ? "dont leave us" : title;
+    });
+    // One line from the inside, after a quiet minute
+    setTimeout(() => {
+        const note = document.createElement("button");
+        note.type = "button";
+        note.textContent = "kai: you have who, right? check /var/log  [X]";
+        note.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:45;padding:10px 14px;background:#000;color:#39ff6a;border:2px solid #0f8a32;font:13px monospace;cursor:pointer";
+        note.onclick = () => note.remove();
+        document.body.append(note);
+    }, 60000);
 })();
 
 // Extra easter eggs. Summoned on the 404 page only, nothing flashes
