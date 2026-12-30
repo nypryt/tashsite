@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>404</title>
+<style>
+body { margin: 0; min-height: 100vh; padding: 16px; box-sizing: border-box; background: #000; color: #aaa; font: 15px/1.5 monospace; }
+pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+label { display: flex; gap: 8px; }
+input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: inherit; font: inherit; font-size: 16px; }
+</style>
+</head>
+<body>
+<pre id="out"></pre>
+<label><span id="ps">sudo@tash $</span><input id="in" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="command"></label>
+<script>
+(() => {
+    const get = k => { try { return localStorage.getItem("tash-" + k); } catch { return null; } };
+    const set = (k, v) => { try { localStorage.setItem("tash-" + k, v); } catch {} };
+    const pick = (set_, n) => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => set_[v % set_.length]).join("");
+    const out = document.getElementById("out"), input = document.getElementById("in"), ps = document.getElementById("ps");
+    const say = text => { out.textContent += text + "\n"; scrollTo(0, document.body.scrollHeight); };
+
+    // Something for people who inspect the page (made up, not a real key)
+    let key = get("sshkey");
+    if (!key) set("sshkey", key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI" + pick("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", 42) + " phone@tash");
+    document.body.prepend(document.createComment(` paired phone: ~/.ssh/id_ed25519 (192.168.1.102, owner is .103) | ${key} `));
+    document.body.dataset.pairedKey = "~/.ssh/id_ed25519";
+
+    const FILE = "QBAGGEHFGSHYYFHQB.txt";
+    const NOTE = "LHAWOA. OWRA QO. WJZ LHAWOA ZK JKP PNQOP BQHH OQZK. EPO YKIEJC\n\n" + "... --- ... \n".repeat(5) + ".. - ... -.-. --- -- .. -. --.";
+
+    // Time-based one-time codes, the same maths authenticator apps use
+    async function code(secret, step) {
+        const bits = [...secret].map(c => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
+        const bytes = new Uint8Array(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+        const counter = new DataView(new ArrayBuffer(8));
+        counter.setUint32(4, step);
+        const k = await crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+        const h = new Uint8Array(await crypto.subtle.sign("HMAC", k, counter.buffer));
+        const at = h[19] & 15;
+        const n = ((h[at] & 127) << 24 | h[at + 1] << 16 | h[at + 2] << 8 | h[at + 3]) % 1e6;
+        return String(n).padStart(6, "0");
+    }
+
+    let asking = null;
+    const ask = (what, label) => { asking = what; ps.textContent = label; input.type = what === "pass" ? "password" : "text"; };
+    const back = () => { asking = null; ps.textContent = "sudo@tash $"; input.type = "text"; };
+
+    async function run(line) {
+        say(ps.textContent + " " + (asking === "pass" ? "*".repeat(line.length) : line));
+        if (asking === "pass") {
+            if (line !== get("pass")) { say("Sorry, try again."); return back(); }
+            set("stage", "otp");
+            if (!get("secret")) set("secret", pick("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", 32));
+            return ask("otp", "2FA code:");
+        }
+        if (asking === "otp") {
+            const now = Math.floor(Date.now() / 30000);
+            const codes = await Promise.all([now - 1, now, now + 1].map(s => code(get("secret"), s)));
+            back();
+            if (!codes.includes(line.replace(/\s/g, ""))) return say("Wrong code.");
+            set("locked", "1"); // the secret is switched off after one use
+            try { localStorage.removeItem("tash-secret"); localStorage.removeItem("tash-stage"); localStorage.removeItem("tash-pass"); } catch {}
+            return say("owner enabled.\n...or so you thought. Go back and look at your modes.\n(return: /)");
+        }
+        const command = line.trim().replace(/\s+/g, " ");
+        if (command === "ls") say(FILE);
+        else if (command === "cat " + FILE) say(NOTE);
+        else if (command === "sudo owner --enable") {
+            if (!get("pass")) set("pass", pick("abcdefghijklmnopqrstuvwxyz0123456789", 8));
+            ask("pass", "Password:");
+        } else if (command === "exit") location.href = "/";
+        else if (command) say("command not found");
+    }
+
+    input.onkeydown = e => {
+        if (e.key !== "Enter") return;
+        const line = input.value;
+        input.value = "";
+        run(line);
+    };
+    document.onclick = () => { if (!getSelection().toString()) input.focus(); };
+    input.focus();
+})();
+</script>
+</body>
+</html>

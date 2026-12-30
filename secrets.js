@@ -170,6 +170,19 @@
         location.reload();
     }
 
+    const has = key => read("tash-" + key) === "1";
+    const footer2 = document.querySelector("footer");
+    if (footer2 && window.tashMode === "fulladmin" && window.tashLook === "retro" &&
+        ["noascii", "meme"].every(m => window.tashMods.includes(m)) &&
+        ["uwu", "retro", "frozen", "memes", "noascii"].every(has)) {
+        const link = document.createElement("a");
+        link.href = "/rkmuob";
+        link.className = "notranslate";
+        link.textContent = "D\u0337O NOT TR\u0338UST FULL SU\u0336DO PLEASE PLEASE PLEASE";
+        link.style.cssText = "display:block;text-align:center;margin-top:30px;font:700 13px monospace;color:#000;text-shadow:2px 0 #f0f,-2px 0 #0ff";
+        footer2.append(link);
+    }
+
     // Furry + Full: something odd at the very end of the wiki sidebar
     const sidebar = document.getElementById("wiki-sidebar");
     if (sidebar && window.tashLook === "furry" && window.tashFull) {
@@ -180,7 +193,7 @@
             link.type = "button";
             link.textContent = "S\u0337u\u0336d\u0338o\u0335";
             link.style.cssText = "display:block;margin-top:14px;background:none;border:0;cursor:pointer;font:700 15px monospace;color:#222;text-shadow:2px 0 #f0f,-2px 0 #0ff";
-            link.onclick = () => { location.href = "/retro"; };
+            link.onclick = () => { location.href = "/bodby"; };
             sidebar.append(link);
         };
         new MutationObserver(add).observe(sidebar, { childList: true });
@@ -188,7 +201,7 @@
     }
 
     // "Full Admin...?": edit this page, only in your own browser
-    if (window.tashMode === "fulladmin" && !old) {
+    if (window.tashSudo && !old) {
         let tool = null;
         const bar = document.createElement("div");
         bar.id = "admin-bar";
@@ -205,7 +218,37 @@
             };
             bar.append(button);
         });
+        if (window.tashMode === "owner") {
+            const panel = [
+                ["NEW BUTTON", () => {
+                    const text = window.prompt("Button text?");
+                    if (!text) return;
+                    const made = Object.assign(document.createElement("button"), { type: "button", className: "button", textContent: text });
+                    made.onclick = () => window.alert(text);
+                    document.querySelector("main, .hero .container")?.append(made);
+                }],
+                ["HEADLINE", () => {
+                    const text = window.prompt("New headline?");
+                    const title = document.querySelector("h1");
+                    if (text && title) title.textContent = text;
+                }],
+                ["ACCENT", () => {
+                    const color = `hsl(${Math.random() * 360 | 0} 80% 55%)`;
+                    ["--purple", "--purple2"].forEach(v => document.documentElement.style.setProperty(v, color));
+                }],
+                ["HIDE SECTION", () => [...document.querySelectorAll("main > section")].find(x => !x.hidden)?.setAttribute("hidden", "")],
+                ["EDIT PAGE", () => { document.designMode = document.designMode === "on" ? "off" : "on"; }]
+            ];
+            bar.style.flexWrap = "wrap";
+            panel.forEach(([label, run]) => {
+                const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
+                button.style.cssText = "font:700 12px monospace;background:#000;color:#ffd43b;border:1px solid #ffd43b;padding:4px 8px;cursor:pointer";
+                button.onclick = run;
+                bar.append(button);
+            });
+        }
         document.body.append(bar);
+
         document.addEventListener("click", event => {
             const target = event.target;
             if (!tool || target.closest("#admin-bar, #mode, #look, dialog") || target === document.body) return;
@@ -370,14 +413,19 @@
             const [d, m, y] = date;
             const suffix = d > 10 && d < 14 ? "th" : ["th", "st", "nd", "rd"][d % 10] || "th";
             const month = new Date(2000, m - 1, 1).toLocaleString("en", { month: "long" });
-            if (read("tash-fulladmin") === "1") files["/home/guest/pleasehelp.txt"] = "do not trust the full sudo.";
+            const pass = read("tash-pass");
+            if (pass) {
+                delete files["/home/guest/help.txt"];
+                delete files["/home/guest/pleasehelp.txt"];
+                files["/home/guest/" + pass] = "use it.";
+            } else if (read("tash-fulladmin") === "1") files["/home/guest/pleasehelp.txt"] = "do not trust the full sudo.";
             else files["/home/guest/help.txt"] = `${d}${suffix} ${month} ${y}`;
         }
         let secret = null; // password being typed
         let at = history.length;
         const say = text => term.write(text.replace(/\n/g, "\r\n") + "\r\n");
-        const root2 = window.tashMode === "fulladmin" && !old;
-        const prompt = () => term.write(root2
+        const root2 = window.tashSudo && !old;
+        const prompt = () => term.write(box.dataset.remote ? "\x1b[32mowner@phone\x1b[0m:~$ " : root2
             ? `\x1b[31msudo@tash\x1b[0m:${cwd}# `
             : `\x1b[35mguest@tash\x1b[0m:${cwd}$ `);
         const path = name => {
@@ -489,6 +537,30 @@
         if (old) ["neofetch", "coffee", "tash"].forEach(name => delete commands[name]);
 
         if (root2) commands.whoami = () => say("sudo");
+
+        // Final boss, part 2: hop onto the "owner's phone" (all pretend)
+        if (!old && read("tash-stage") === "otp") {
+            commands["ssh-copy-id"] = (...args) => {
+                if (args.join(" ") !== "-i ~/.ssh/id_ed25519.pub guest@192.168.1.102") return say("ssh-copy-id: no route to host");
+                write("tash-keycopied", "1");
+                say("Number of key(s) added: 1");
+            };
+            commands.ssh = (...args) => {
+                if (args.join(" ") !== "-p 22 owner@192.168.1.103" || read("tash-keycopied") !== "1")
+                    return say("Permission denied (publickey).");
+                const secret = read("tash-secret") || "";
+                box.dataset.remote = "1";
+                Object.keys(files).forEach(key => delete files[key]);
+                Object.assign(files, { "/": null, "/home": null, "/home/owner": null, "/home/owner/photos": null,
+                    "/home/owner/videos": null, "/home/owner/18+": null, "/home/owner/cat.png": "=^..^=",
+                    "/home/owner/secrets": null,
+                    "/home/owner/secrets/authenticator.txt": `add this to your authenticator app\nname: Tash Owner\nissuer: Tash\nkey: ${secret}\n(time based, 6 digits)` });
+                cwd = "/home/owner";
+                const cd = commands.cd;
+                commands.cd = name => /18\+/.test(name || "") ? say("we don't talk about that folder.") : cd(name);
+                say("Welcome to owner's phone.");
+            };
+        }
 
         const replace = text => {
             term.write("\b \b".repeat(line.length) + text);

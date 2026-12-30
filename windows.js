@@ -1,7 +1,7 @@
 // Makes every window draggable, minimisable and full screen
 (() => {
     // Site mode: "pro", "normal" (default) or "fun"
-    let noascii = false, memes = false, mod = "";
+    let noascii = false, memes = false, mods = [], locked = false, owner = false;
     let mode = "normal", admin = false, full = false, look = "default", uwu = false, retro = false, frozen = false, broken = 0;
     try {
         const get = key => localStorage.getItem(key);
@@ -17,16 +17,24 @@
         retro = get("tash-retro") === "1";
         noascii = get("tash-noascii") === "1";
         memes = get("tash-memes") === "1";
-        mod = mode === "pro" ? "" : get("tash-mod") || "";
+        locked = get("tash-locked") === "1";
+        owner = get("tash-owner") === "1";
+        const old = get("tash-mod") || ""; // earlier single-choice setting
+        mods = JSON.parse(get("tash-mods") || "null") ||
+            (old === "both" ? ["noascii", "meme"] : old ? [old] : []);
+        if (mode === "pro") mods = [];
+        if (mode === "owner" && !owner) mode = "fulladmin";
         frozen = get("tash-frozen") === "1";
         broken = Number(get("tash-broken")) || 0;
     } catch {}
-    const fun = mode === "fun" || mode === "fulladmin";
+    const fun = ["fun", "fulladmin", "owner"].includes(mode);
+    window.tashSudo = mode === "fulladmin" || mode === "owner";
+    window.tashMods = mods;
     window.tashMode = mode;
     window.tashLook = look;
     window.tashFull = fun;
     if (window !== window.top) return; // not inside the Snake or demo frames
-    const oldPage = location.pathname.startsWith("/retro");
+    const oldPage = /^\/(bodby|rkmuob)/.test(location.pathname);
 
     // Original drawings made for this site
     const svg = (box, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="100%">${body}</svg>`;
@@ -61,7 +69,15 @@
         <rect x="10" y="32" width="60" height="44" rx="3" fill="#d6333f"/><rect x="6" y="22" width="68" height="16" rx="3" fill="#e8505a"/>
         <path d="M35 22h10v54H35z" fill="#ffd43b"/>
         <path d="M40 22C20 22 18 2 32 8q8 5 8 14q0-9 8-14c14-6 12 14-8 14z" fill="#ffd43b"/>`);
-    const drawn = mod === "noascii" || mod === "both";
+    const drawn = mods.includes("noascii");
+    const base = document.createElement("style");
+    base.textContent = `.ascii { white-space: pre !important; width: auto !important; font: 700 13px/1.15 monospace; text-align: left; }
+    #mode, #look, #lang, #mods summary, #mods > div { font: 700 12px monospace; background: var(--panel, #18181f) !important; color: var(--text, #eeeef5) !important; border: 2px solid var(--purple2, #8b5cf6) !important; }
+    #mode, #look, #lang, #mods summary { padding: 6px 8px; cursor: pointer; }
+    #mods { order: 101; position: relative; } #lang { order: 102; max-width: 130px; }
+    #mods > div { position: absolute; right: 0; top: 36px; z-index: 70; padding: 8px 12px; white-space: nowrap; }
+    #mods label { display: block; cursor: pointer; padding: 3px 0; }`;
+    document.head.append(base);
     const FACES = [" /\\_/\\\n( o.o )\n > ^ <", " /\\_/\\\n( ^.^ )\n (\")(\")", " |\\__/,|\n |_ _ |\n ( T )",
         " /\\_/\\\n( -.- ) zZ\n  u u", " /\\_/\\\n( >w< )\n  nya", "  ^~^\n ('Y')\n /   \\\n(\\|||/)"];
     const TREE = "    *\n   /o\\\n  /. .\\\n /o . o\\\n/_______\\\n   |_|";
@@ -138,13 +154,13 @@
         document.head.append(style);
     }
 
-    if ((mod === "meme" || mod === "both") && !oldPage) {
+    if (mods.includes("meme") && !oldPage) {
         const words = [["CONTROL YOUR", "GLOW UP YOUR"], ["ENVIRONMENT.", "SETUP FR."], ["DOWNLOAD", "YOINK"], ["Download", "Yoink"],
             ["Features", "Flexes"], ["Plugins", "DLC"], ["PLUGINS", "DLC"], ["Wiki", "Lore"], ["Account", "Aura"],
             ["Release notes", "The tea"], ["Changelog", "What bro cooked"], ["Built for your workflow.", "Built different."],
             ["System Monitoring", "PC Stalking"], ["Service Management", "Babysitting Services"], ["Terminal First", "Grass Never"],
             ["VIEW SOURCE CODE", "PEEK THE SAUCE"], ["ALL RELEASES", "THE WHOLE LORE"], ["Who’s here", "Who pulled up"],
-            ["Docker Control", "Container Zoo"], ["App Catalog", "Loot Box"], ["Device Map", "Where Y’all At"], ["GitHub", "The Hub (no, the other one)"]];
+            ["Docker Control", "Container Zoo"], ["App Catalog", "Loot Box"], ["Device Map", "Where Y’all At"], ["GitHub", "The Hub (no, the other one)"], [/\bYour\b/g, "Ur"], [/\byour\b/g, "ur"], [/\bYou\b/g, "U"], [/\byou\b/g, "u"]];
         const swap = root => {
             const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
             for (let node = walk.nextNode(); node; node = walk.nextNode()) {
@@ -160,6 +176,14 @@
             new MutationObserver(list => list.forEach(change => change.addedNodes.forEach(node =>
                 node.nodeType === 1 && swap(node)))).observe(document.body, { childList: true, subtree: true });
         });
+    }
+
+    if (look === "rkmuob" && !oldPage) {
+        const style = document.createElement("style");
+        style.textContent = `html, html[data-secret] { --bg: #000; --panel: #031103; --panel2: #052005; --border: #0f5a24; --purple: #39ff6a; --purple2: #0f8a32; --text: #b6ffc6; --muted: #4fbf6b; --green: #39ff6a; }
+        body, body .hero, body nav:not(.wiki-sidebar) { background: #000 !important; color: #b6ffc6; font-family: monospace !important; }
+        body :is(h1, h1 span, h2, h3, .logo) { font-family: monospace !important; color: #39ff6a !important; text-shadow: none !important; }`;
+        document.head.append(style);
     }
 
     // Frozen: icy all year, Christmas in December (the visitor's own calendar)
@@ -212,7 +236,7 @@
                     `${i % 2 ? "right" : "left"}:${6 + i * 7 % 18}px;top:${5 + i * 5.1}%`, things[i % 4][1]));
             document.querySelectorAll("section").forEach(section => {
                 const banner = picture("xmas-banner", "");
-                banner.textContent = "MERRY TASHMAS";
+                banner.textContent = drawn ? "MERRY TASHMAS" : "*  ~  o  ~  *  ~  MERRY TASHMAS  ~  *  ~  o  ~  *";
                 section.prepend(banner);
             });
         });
@@ -276,18 +300,18 @@
 
         document.addEventListener("DOMContentLoaded", () => {
             // Painted onto the page, so they scroll away with it
-            for (let i = 0; i < 60; i++) {
+            for (let i = 0; i < 28; i++) {
                 const side = i % 2 ? "right" : "left";
                 document.body.append(picture("side-cat", anyCat(i + (i >> 3)),
-                    `${side}:${2 + (i * 13) % 34}px;top:${2 + i * 1.6}%;rotate:${(i % 5 - 2) * 6}deg`,
+                    `${side}:${2 + (i * 13) % 34}px;top:${3 + i * 3.4}%;rotate:${(i % 5 - 2) * 6}deg`,
                     FACES[(i + (i >> 2)) % FACES.length]));
             }
             document.querySelectorAll("section, main").forEach((part, n) => {
-                const row = picture("kitty-row", "");
-                for (let i = 0; i < 9; i++) row.append(picture("", anyCat(i + n), drawn ? "width:44px" : "", FACES[(i + n) % FACES.length]));
+                const row = picture("kitty-row", "", "", ["=^..^=   =^..^=   =^..^=", "~(=^.^)   (^.^=)~", "/\\_/\\   /\\_/\\   /\\_/\\"][n % 3]);
+                if (drawn) for (let i = 0; i < 3; i++) row.append(picture("", anyCat(i + n), "width:44px"));
                 part.prepend(row);
             });
-            ["0s", "-7s", "-14s"].forEach((delay, i) => {
+            ["0s"].forEach((delay, i) => {
                 const walker = picture("kitty", anyCat(i * 2), "bottom:0;left:0" + (drawn ? ";width:56px" : ""), "=^._.^=~ nya");
                 document.body.append(walker);
                 walker.animate([{ translate: "-80px 0" }, { translate: "100vw 0" }],
@@ -322,13 +346,77 @@
             }
         };
         if (admin) menu("mode", "Mode", "tash-mode", mode, [["pro", "Professional"], ["normal", "Normal"], ["fun", "Full"]]
-            .concat(full ? [["fulladmin", "Full Admin...?"]] : []));
-        const mods = [["", "No modifier"]]
-            .concat(noascii ? [["noascii", "No ASCII"]] : [], memes ? [["meme", "Meme words"]] : [],
-                noascii && memes ? [["both", "No ASCII + Memes"]] : []);
-        if (mods.length > 1 && mode !== "pro") menu("mod", "Modifier", "tash-mod", mod, mods);
-        if (admin || uwu || retro || frozen || memes) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
-            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : [], memes ? [["meme", "Meme"]] : [],
+            .concat(full ? [["fulladmin", "Full Admin...?"]] : [],
+            owner ? [["owner", "Owner..?"]] : locked ? [["owner", "[LOCKED] Owner..?"]] : []));
+        const picker = document.getElementById("mode");
+        if (picker && locked && !owner) {
+            // The lock is only as strong as this attribute. Inspect it...
+            picker.setAttribute("owner", "false");
+            const change = picker.onchange;
+            picker.onchange = () => {
+                if (picker.value !== "owner") return change();
+                alert("Sorry You Don't Have Access To This Mode");
+                picker.value = mode;
+            };
+            new MutationObserver(() => {
+                if (picker.getAttribute("owner") !== "true") return;
+                try {
+                    localStorage.setItem("tash-owner", "1");
+                    localStorage.setItem("tash-mode", "owner");
+                } catch {}
+                location.reload();
+            }).observe(picker, { attributes: true, attributeFilter: ["owner"] });
+        }
+        const available = [["noascii", "No ASCII", noascii], ["meme", "Meme words", memes]].filter(m => m[2]);
+        if (available.length && mode !== "pro") {
+            const box = document.createElement("details");
+            box.id = "mods";
+            box.innerHTML = "<summary>Modifiers</summary><div></div>";
+            available.forEach(([id, label]) => {
+                const row = document.createElement("label");
+                const check = Object.assign(document.createElement("input"), { type: "checkbox", checked: mods.includes(id) });
+                check.onchange = () => {
+                    const next = check.checked ? [...mods, id] : mods.filter(m => m !== id);
+                    try { localStorage.setItem("tash-mods", JSON.stringify(next)); } catch {}
+                    window.tashSwitching = true;
+                    location.reload();
+                };
+                row.append(check, " " + label);
+                box.lastElementChild.append(row);
+            });
+            if (links) links.append(box);
+            else {
+                box.style.cssText = `position:fixed;top:${12 + 44 * placed++}px;right:12px;z-index:60`;
+                document.body.append(box);
+            }
+        }
+        // Every language, through Google's page translator
+        const codes = "en af sq am ar hy as ay az bm eu be bn bho bs bg ca ceb ny zh-CN zh-TW co hr cs da dv doi nl eo et ee tl fi fr fy gl ka de el gn gu ht ha haw iw hi hmn hu is ig ilo id ga it ja jw kn kk km rw gom ko kri ku ckb ky lo la lv ln lt lg lb mk mai mg ms ml mt mi mr mni-Mtei lus mn my ne no or om ps fa pl pt pa qu ro ru sm sa gd nso sr st sn sd si sk sl so es su sw sv tg ta tt te th ti ts tr tk ak uk ur ug uz vi cy xh yi yo zu".split(" ");
+        const nameOf = code => {
+            const real = { iw: "he", jw: "jv" }[code] || code;
+            try { return new Intl.DisplayNames([real], { type: "language" }).of(real); } catch { return code; }
+        };
+        const current = document.cookie.match(/googtrans=\/en\/([\w-]+)/)?.[1] || "en";
+        const lang = document.createElement("select");
+        lang.id = "lang";
+        lang.className = "notranslate";
+        lang.setAttribute("aria-label", "Language");
+        codes.forEach(code => lang.add(new Option(nameOf(code), code, false, code === current)));
+        lang.onchange = () => {
+            document.cookie = lang.value === "en" ? "googtrans=; path=/; max-age=0" : `googtrans=/en/${lang.value}; path=/`;
+            location.reload();
+        };
+        if (links) links.append(lang);
+        if (current !== "en") {
+            const holder = Object.assign(document.createElement("div"), { id: "gtr", hidden: true });
+            document.body.append(holder);
+            document.querySelectorAll("pre, .term-screen, .map-node, .logo").forEach(el => el.classList.add("notranslate"));
+            window.tashTranslate = () => new google.translate.TranslateElement({ pageLanguage: "en" }, "gtr");
+            document.head.append(Object.assign(document.createElement("script"),
+                { src: "https://translate.google.com/translate_a/element.js?cb=tashTranslate" }));
+        }
+        if (admin || uwu || retro || frozen || memes || locked) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
+            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "bodby"]] : [], locked ? [["rkmuob", "rkmuob"]] : [], memes ? [["meme", "Meme"]] : [],
                 frozen ? [["frozen", new Date().getMonth() === 11 ? "Frozen (Xmas)" : "Frozen"]] : []));
     });
 
