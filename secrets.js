@@ -483,6 +483,22 @@
             grant: () => say("grant: permission denied (are you root?)"),
             website: () => say("website: permission denied (try sudo)"),
             sudo: (name, ...args) => {
+                if (name === "website" && /newyear/.test(args.join(" "))) {
+                    const flag = args.join(" ");
+                    const midnight = new Date(2027, 0, 1).getTime();
+                    if (flag === "--remove-newyear-countdown") {
+                        write("tash-nonewyear", "1");
+                        write("tash-mods", JSON.stringify([...new Set([...(window.tashMods || []), "nonewyear"])]));
+                        say("countdown removed. New Year Disabled modifier unlocked, reloading...");
+                    } else if (flag === "--happy-newyear-2027") {
+                        if (Date.now() < midnight - 12 * 3600000 || Date.now() >= midnight + 7 * 86400000)
+                            return say("the 2027 celebration is closed.");
+                        write("tash-ny2027", "1");
+                        write("tash-look", "2027");
+                        say("HAPPY NEW YEAR! 2027 theme and Fireworks modifier unlocked, reloading...");
+                    } else return say("website: unknown option");
+                    return setTimeout(() => location.reload(), 1500);
+                }
                 if (name === "website") {
                     if (args.join(" ") !== "--no-ascii") return say("usage: sudo website --no-ascii");
                     try {

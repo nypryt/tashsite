@@ -90,6 +90,7 @@
         rkmuob: ["#000000", "#39ff6a", "#0f8a32", "0px", "monospace", "solid"],
         frozen: new Date().getMonth() === 11 ? ["#14402b", "#fffaf0", "#e8d9a0", "10px", "monospace", "solid"]
             : ["#ffffff", "#0b2f4a", "#9fd0f0", "10px", "monospace", "solid"],
+        2027: ["#17144a", "#fff8e1", "#ffd43b", "14px", "monospace", "solid"],
         meme: ["#ffe600", "#000000", "#000000", "0px", "Impact, sans-serif", "solid"]
     }[look] || ["#18181f", "#eeeef5", "#8b5cf6", "0px", "monospace", "solid"];
     ["bg", "fg", "line", "round", "font", "edge"].forEach((name, i) =>
@@ -412,7 +413,9 @@
                 location.reload();
             }).observe(picker, { attributes: true, attributeFilter: ["owner"] });
         }
-        const available = [["noascii", "No ASCII", noascii], ["meme", "Meme words", memes]].filter(m => m[2]);
+        const flag = key => { try { return localStorage.getItem("tash-" + key) === "1"; } catch { return false; } };
+        const available = [["noascii", "No ASCII", noascii], ["meme", "Meme words", memes],
+            ["nonewyear", "New Year Disabled", flag("nonewyear")], ["fireworks", "Fireworks", flag("ny2027")]].filter(m => m[2]);
         if (available.length && mode !== "pro") {
             const box = document.createElement("details");
             box.id = "mods";
@@ -426,6 +429,10 @@
                     window.tashSwitching = true;
                     location.reload();
                 };
+                if (id === "fireworks" && look === "2027") { // the theme already has them
+                    check.disabled = true;
+                    row.style.opacity = ".45";
+                }
                 row.append(check, " " + label);
                 box.lastElementChild.append(row);
             });
@@ -461,8 +468,8 @@
             document.head.append(Object.assign(document.createElement("script"),
                 { src: "https://translate.google.com/translate_a/element.js?cb=tashTranslate" }));
         }
-        if (admin || uwu || retro || frozen || memes || locked) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
-            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : [], locked ? [["rkmuob", "Hacker"]] : [], memes ? [["meme", "Meme"]] : [],
+        if (admin || uwu || retro || frozen || memes || locked || flag("ny2027")) menu("look", "Theme", "tash-look", look, [["default", "Default theme"]]
+            .concat(uwu ? [["furry", "Furry Mode"]] : [], retro ? [["retro", "Retro"]] : [], locked ? [["rkmuob", "Hacker"]] : [], flag("ny2027") ? [["2027", "2027"]] : [], memes ? [["meme", "Meme"]] : [],
                 frozen ? [["frozen", new Date().getMonth() === 11 ? "Frozen (Xmas)" : "Frozen"]] : []));
     });
 
@@ -676,4 +683,164 @@
     const scan = () => document.querySelectorAll("dialog, .term").forEach(enhance);
     new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener("DOMContentLoaded", scan);
+})();
+// New Year 2027: countdown, fireworks, sound and the limited "2027" theme
+(() => {
+    if (window !== window.top) return;
+    const get = key => { try { return localStorage.getItem("tash-" + key); } catch { return null; } };
+    const midnight = new Date(2027, 0, 1).getTime(); // the visitor's own midnight
+    const auto = Date.now() >= midnight - 12 * 3600000 && Date.now() < midnight + 86400000;
+    const mods = window.tashMods || [];
+    const party = window.tashLook === "2027";
+    const show = auto && !mods.includes("nonewyear");
+    if (!show && !party && !mods.includes("fireworks")) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let muted = get("mute") === "1", audio = null, launch = () => {};
+
+    // Browsers only allow sound after a click or key press
+    const wake = () => { try { audio ||= new AudioContext(); audio.resume(); } catch {} };
+    addEventListener("pointerdown", wake);
+    addEventListener("keydown", wake);
+    function boom(big) {
+        if (muted || !audio || audio.state !== "running" || document.hidden) return;
+        const length = audio.sampleRate * (big ? 1.4 : .8) | 0;
+        const buffer = audio.createBuffer(1, length, audio.sampleRate), data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) // a thump that fades, with crackle
+            data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3 * (Math.random() < .03 ? 2.5 : 1);
+        const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+        source.buffer = buffer;
+        filter.type = "lowpass";
+        filter.frequency.value = big ? 900 : 1900;
+        gain.gain.value = big ? .3 : .15;
+        source.connect(filter).connect(gain).connect(audio.destination);
+        source.start();
+    }
+
+    function fireworks() {
+        const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:45;pointer-events:none";
+        document.body.append(canvas);
+        const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+        size();
+        addEventListener("resize", size);
+        const colors = ["#ffd43b", "#ff6b9d", "#4dabf7", "#51cf66", "#b197fc", "#ff922b"];
+        let rockets = [], sparks = [], last = 0;
+        launch = () => rockets.push({ x: innerWidth * (.08 + Math.random() * .84), y: innerHeight,
+            top: innerHeight * (.1 + Math.random() * .4), color: colors[Math.random() * colors.length | 0] });
+        const frame = time => {
+            const busy = party || (show && Date.now() >= midnight);
+            if (time - last > (busy ? 500 : 1600)) { last = time; launch(); }
+            ctx.globalCompositeOperation = "destination-out"; // soft trails, no screen flashes
+            ctx.fillStyle = "rgba(0,0,0,.22)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = "source-over";
+            rockets = rockets.filter(r => {
+                r.y -= 9;
+                ctx.fillStyle = r.color;
+                ctx.fillRect(r.x, r.y, 3, 9);
+                if (r.y > r.top) return true;
+                for (let i = 0; i < 56; i++) {
+                    const a = i / 56 * 6.283, v = 1 + Math.random() * 4;
+                    sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color: r.color });
+                }
+                boom();
+                return false;
+            });
+            sparks = sparks.filter(p => {
+                p.x += p.vx; p.y += p.vy; p.vy += .045; p.vx *= .985; p.life -= .014;
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, 3, 3);
+                return p.life > 0;
+            });
+            ctx.globalAlpha = 1;
+            requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+    }
+
+    if (party) {
+        const style = document.createElement("style");
+        style.textContent = `
+        html, html[data-secret] { --bg: #0b0a2a; --panel: #17144a; --panel2: #221c66; --border: #ffd43b; --purple: #ffd43b; --purple2: #d6336c; --text: #fff8e1; --muted: #c9c2ff; --green: #63e6be; }
+        body { background: radial-gradient(#ffd43b 2px, transparent 3px) 0 0 / 90px 90px, radial-gradient(#ff6b9d 2px, transparent 3px) 30px 45px / 110px 110px, radial-gradient(#4dabf7 2px, transparent 3px) 60px 20px / 130px 130px, #0b0a2a !important; color: #fff8e1; }
+        body .hero { background: transparent !important; }
+        body nav:not(.wiki-sidebar) { background: #0b0a2a !important; border-color: #ffd43b !important; }
+        body :is(.feature, .os-card, .download-panel, .notes, .asset, .button, .setup, .secret, .mapwin, .wiki-sidebar, main > a) { background: #17144a !important; color: #fff8e1 !important; border: 3px solid #ffd43b !important; border-radius: 14px; box-shadow: 6px 6px 0 #d6336c !important; }
+        body :is(h1, h1 span) { color: #ffd43b !important; text-shadow: 3px 3px 0 #d6336c, 6px 6px 0 #1c7ed6 !important; }
+        body h2 { color: #ffd43b !important; }
+        body h2::before { content: "* "; } body h2::after { content: " *"; display: inline; background: none; box-shadow: none; }
+        body :is(.term-bar, .secret header, .mapwin header, .ticker, .button.primary) { background: linear-gradient(90deg, #d6336c, #7048e8, #1c7ed6, #2b8a3e) !important; color: #fff !important; }
+        .bunting { position: fixed; top: 0; left: 0; right: 0; height: 20px; display: flex; z-index: 55; pointer-events: none; }
+        .bunting i { flex: 1; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+        .balloon { position: absolute; width: 30px; height: 38px; border-radius: 50%; z-index: 1; pointer-events: none; }
+        .balloon::after { content: ""; position: absolute; top: 38px; left: 15px; width: 1px; height: 34px; background: #fff8; }
+        .big-year { display: block; text-align: center; font: 900 clamp(70px, 18vw, 220px)/1 Impact, sans-serif; color: #ffd43b; text-shadow: 6px 6px 0 #d6336c, 12px 12px 0 #1c7ed6; }
+        @media (max-width: 900px) { .balloon { opacity: .35; width: 18px; height: 24px; } .balloon::after { top: 24px; left: 9px; } }`;
+        document.head.append(style);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const colors = ["#ff6b9d", "#ffd43b", "#4dabf7", "#51cf66", "#b197fc"];
+        if (party) {
+            const bunting = document.createElement("div");
+            bunting.className = "bunting";
+            for (let i = 0; i < 32; i++)
+                bunting.append(Object.assign(document.createElement("i"), { style: "background:" + colors[i % 5] }));
+            document.body.append(bunting);
+            document.body.style.position = "relative";
+            for (let i = 0; i < 22; i++) {
+                const balloon = document.createElement("div");
+                balloon.className = "balloon";
+                balloon.style.cssText = `background:${colors[i % 5]};${i % 2 ? "right" : "left"}:${8 + i * 11 % 40}px;top:${4 + i * 4.2}%`;
+                document.body.append(balloon);
+                if (!calm) balloon.animate([{ translate: "0 0" }, { translate: "0 -16px" }],
+                    { duration: 2600 + i * 90, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
+            }
+            document.querySelector(".hero .container, main")?.prepend(
+                Object.assign(document.createElement("div"), { className: "big-year", textContent: "2027", style: "grid-column:1/-1" }));
+        }
+        if (!calm) fireworks();
+
+        const button = document.createElement("button");
+        button.type = "button";
+        const label = () => button.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+        button.style.cssText = "font:700 11px monospace;background:#000;color:#ffd43b;border:2px solid #ffd43b;padding:6px 8px;cursor:pointer;flex-shrink:0;white-space:nowrap";
+        button.onclick = () => {
+            muted = !muted;
+            try { localStorage.setItem("tash-mute", muted ? "1" : "0"); } catch {}
+            label();
+        };
+        label();
+        const links = document.querySelector(".nav-links");
+        if (links) links.after(button);
+        else {
+            button.style.cssText += ";position:fixed;top:12px;left:12px;z-index:60";
+            document.body.append(button);
+        }
+
+        if (!show) return;
+        const bar = document.createElement("div");
+        bar.id = "countdown";
+        bar.setAttribute("role", "timer");
+        bar.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:48;white-space:nowrap;padding:10px 18px;background:#0b0a2a;color:#ffd43b;border:3px solid #ffd43b;box-shadow:5px 5px 0 #d6336c;font:700 clamp(13px,3.6vw,22px) monospace";
+        document.body.append(bar);
+        let done = Date.now() >= midnight;
+        const tick = () => {
+            const left = midnight - Date.now();
+            if (left > 0) {
+                const parts = [left / 3600000, left / 60000 % 60, left / 1000 % 60];
+                bar.textContent = "NEW YEAR 2027 IN " + parts.map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
+                return;
+            }
+            bar.textContent = "HAPPY NEW YEAR 2027!";
+            if (!done) { // the moment itself
+                done = true;
+                for (let i = 0; i < 16; i++) setTimeout(() => { launch(); boom(true); }, i * 220);
+            }
+        };
+        tick();
+        setInterval(tick, 1000);
+    });
 })();

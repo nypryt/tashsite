@@ -10,11 +10,15 @@ const clean = (value, length) =>
     String(value || "").replace(/[\p{C}<>]/gu, "").trim().slice(0, length);
 const PER_NETWORK = 10; // stops one person flooding the map
 
+// The 2027 note map takes new notes from New Year's Eve until a week into the year
+const NY_OPEN = Date.UTC(2026, 11, 30, 22), NY_CLOSE = Date.UTC(2027, 0, 8, 12);
+
 export async function onRequest({ request, env }) {
     if (!env.PINS || !env.SALT) return json({ error: "Map is not set up" }, 503);
 
     if (request.method === "GET") {
-        const { keys } = await env.PINS.list({ prefix: "pin:" });
+        const prefix = new URL(request.url).searchParams.get("ny") === "2027" ? "ny2027:" : "pin:";
+        const { keys } = await env.PINS.list({ prefix });
         // A note reported from 3 different networks gets hidden
         const reports = (await env.PINS.list({ prefix: "report:" })).keys;
         const hidden = pid => reports.filter(k => k.name.startsWith(`report:${pid}:`)).length >= 3;
@@ -33,7 +37,9 @@ export async function onRequest({ request, env }) {
     }
     const id = clean(body.id, 60);
     if (!id) return json({ error: "Refresh the page and try again" }, 400);
-    const network = "pin:" + await hash(env.SALT + (request.headers.get("CF-Connecting-IP") || "local"));
+    if (body.ny && request.method === "POST" && (Date.now() < NY_OPEN || Date.now() > NY_CLOSE))
+        return json({ error: "The 2027 map is closed" }, 403);
+    const network = (body.ny ? "ny2027:" : "pin:") + await hash(env.SALT + (request.headers.get("CF-Connecting-IP") || "local"));
     const key = `${network}:${await hash(env.SALT + id)}`;
 
     if (request.method === "DELETE") {

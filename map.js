@@ -43,12 +43,14 @@
     }
 
     // This browser remembers its own pin
-    const saveMine = pin => { try { localStorage.setItem("tash-map-pin", JSON.stringify(pin)); } catch {} };
-    const mine = () => { try { return JSON.parse(localStorage.getItem("tash-map-pin")); } catch { return null; } };
+    const pinKey = () => "tash-map-pin" + (showNY ? "-ny" : "");
+    const saveMine = pin => { try { localStorage.setItem(pinKey(), JSON.stringify(pin)); } catch {} };
+    const mine = () => { try { return JSON.parse(localStorage.getItem(pinKey())); } catch { return null; } };
 
+    let showNY = false; // false: visitor map, true: the 2027 note map
     async function api(method, body) {
-        if (method !== "GET") body = { ...body, id: visitorId() };
-        const response = await fetch("/api/pins", { method, body: body && JSON.stringify(body) });
+        if (method !== "GET") body = { ...body, id: visitorId(), ny: showNY || undefined };
+        const response = await fetch("/api/pins" + (showNY && method === "GET" ? "?ny=2027" : ""), { method, body: body && JSON.stringify(body) });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "The map is unavailable right now.");
         return data;
@@ -226,7 +228,7 @@
             const pins = (await api("GET")).filter(p => p.pid !== own?.pid || !own);
             if (own?.pid && !own.removed) pins.push(own);
             // Only an owner can see this one, out in the ocean
-            if (localStorage.getItem("tash-owner") === "1") pins.push({ name: "????", lat: -48, lon: -123,
+            if (!showNY && localStorage.getItem("tash-owner") === "1") pins.push({ name: "????", lat: -48, lon: -123,
                 country: "nowhere", date: "1982-09-19", note: "we are inside the server. ssh in, then: who" });
             const isOwn = p => Boolean(own?.pid) && p.pid === own.pid;
             const countries = new Set(pins.map(p => p.country).filter(Boolean)).size;
@@ -294,7 +296,12 @@
             });
             update();
             info.textContent = `${pins.length} on the map. Click a pin.`;
-            action("Add / update my pin", () => { if (!host) box.close(); invite(); });
+            const unlocked = localStorage.getItem("tash-ny2027") === "1";
+            if (!showNY || (unlocked && Date.now() < new Date(2027, 0, 8).getTime()))
+                action(showNY ? "Leave my 2027 note" : "Add / update my pin", () => { if (!host) box.close(); invite(); });
+            if (Date.now() >= new Date(2027, 0, 1).getTime() - 12 * 3600000)
+                action(showNY ? "Back to visitor map" : new Date().getFullYear() >= 2028 ? "Last Year's 2027 Map" : "2027 Map",
+                    () => { showNY = !showNY; openMap(host); });
             action("Remove my pin", async () => {
                 try {
                     await api("DELETE");
