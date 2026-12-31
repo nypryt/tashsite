@@ -83,6 +83,23 @@
     #settings:not([open]) > div { display: none; }
     #settings select, #settings #mods { width: 100%; max-width: none; margin: 0; }
     #settings #mods > div { position: static; margin-top: 4px; }`;
+    // Every control in the Settings menu follows the current theme
+    const ui = {
+        furry: ["#ffd3ea", "#7a1f56", "#e0559c", "16px", '"Comic Sans MS", cursive', "solid"],
+        retro: ["#c0c0c0", "#000000", "#ffffff", "0px", '"Times New Roman", serif', "outset"],
+        rkmuob: ["#000000", "#39ff6a", "#0f8a32", "0px", "monospace", "solid"],
+        frozen: new Date().getMonth() === 11 ? ["#14402b", "#fffaf0", "#e8d9a0", "10px", "monospace", "solid"]
+            : ["#ffffff", "#0b2f4a", "#9fd0f0", "10px", "monospace", "solid"],
+        meme: ["#ffe600", "#000000", "#000000", "0px", "Impact, sans-serif", "solid"]
+    }[look] || ["#18181f", "#eeeef5", "#8b5cf6", "0px", "monospace", "solid"];
+    ["bg", "fg", "line", "round", "font", "edge"].forEach((name, i) =>
+        document.documentElement.style.setProperty("--ui-" + name, ui[i]));
+    base.textContent += `
+    html[data-secret] { --ui-bg: var(--s1) !important; --ui-fg: var(--s4) !important; --ui-line: var(--s3) !important; }
+    html #settings#settings :is(summary, select, option, #mods > div), html #settings#settings > div {
+        background: var(--ui-bg) !important; color: var(--ui-fg) !important; border: 2px var(--ui-edge) var(--ui-line) !important;
+        border-radius: var(--ui-round) !important; font-family: var(--ui-font) !important; box-shadow: none !important; text-shadow: none !important; }
+    html #settings#settings :is(label, input) { color: var(--ui-fg) !important; accent-color: var(--ui-line); font-family: var(--ui-font) !important; }`;
     document.head.append(base);
     const FACES = [" /\\_/\\\n( o.o )\n > ^ <", " /\\_/\\\n( ^.^ )\n (\")(\")", " |\\__/,|\n |_ _ |\n ( T )",
         " /\\_/\\\n( -.- ) zZ\n  u u", " /\\_/\\\n( >w< )\n  nya", "  ^~^\n ('Y')\n /   \\\n(\\|||/)"];

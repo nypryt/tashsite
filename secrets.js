@@ -492,6 +492,7 @@
                     say("ascii removed. No ASCII modifier unlocked, reloading...");
                     return setTimeout(() => location.reload(), 1500);
                 }
+                if (story && Object.hasOwn(story, name || "")) return story[name](...args);
                 if (name === "free" && commands.release) return commands.release(...args);
                 if (name === "grant") {
                     if (args.join(" ") === "guest@tash --full-admin-access") {
@@ -624,7 +625,30 @@
             line = text;
         };
         let playing = false; // an easter egg is animating
+        let pending = null; // a story choice waiting for a number
+        const story = !old && window.tashStory?.({ commands, files, say, term,
+            scene: async run => {
+                playing = true;
+                try { await run(); } finally {
+                    playing = false;
+                    pending = null;
+                    if (box.open) prompt();
+                }
+            },
+            choose: options => new Promise(resolve => {
+                say(options.map((text, i) => `  [${i + 1}] ${text}`).join("\n"));
+                pending = { count: options.length, resolve };
+            }) });
         term.onData(data => {
+            if (pending) {
+                const pick = Number(data) - 1;
+                if (pick >= 0 && pick < pending.count) {
+                    const { resolve } = pending;
+                    pending = null;
+                    resolve(pick);
+                }
+                return;
+            }
             if (playing) return;
             if (confirming) {
                 if (/^[yn]$/i.test(data)) choose(data.toLowerCase());
@@ -668,7 +692,7 @@
                 if (window.tashBro) say(["bro…", "be so fr rn x_x", "nah T_T", "-_-"][Math.random() * 4 | 0]);
                 if (Object.hasOwn(commands, name)) commands[name](...args);
                 else if (name) say(`${name}: command not found`);
-                if (!frame && box.open && secret === null && !confirming) prompt();
+                if (!frame && box.open && secret === null && !confirming && !playing) prompt();
             } else if (data === "\x7f") {
                 if (line) replace(line.slice(0, -1));
             } else if (data === "\x1b[A" || data === "\x1b[B") {
