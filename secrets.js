@@ -3,6 +3,7 @@
     if (window.tashMode === "pro") return; // no easter eggs in Professional
     const root = document.documentElement;
     const old = document.body.dataset.page === "retro"; // the hidden old 404
+    const noLore = (window.tashMods || []).includes("nolore");
     const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
     const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
     const themes = {
@@ -172,7 +173,7 @@
 
     const has = key => read("tash-" + key) === "1";
     const footer2 = document.querySelector("footer");
-    if (footer2 && window.tashMode === "fulladmin" && window.tashLook === "retro" &&
+    if (!noLore && footer2 && window.tashMode === "fulladmin" && window.tashLook === "retro" &&
         ["noascii", "meme"].every(m => window.tashMods.includes(m)) &&
         ["uwu", "retro", "frozen", "memes", "noascii"].every(has)) {
         const link = document.createElement("a");
@@ -185,7 +186,7 @@
 
     // Furry + Full: something odd at the very end of the wiki sidebar
     const sidebar = document.getElementById("wiki-sidebar");
-    if (sidebar && window.tashLook === "furry" && window.tashFull) {
+    if (!noLore && sidebar && window.tashLook === "furry" && window.tashFull) {
         const add = () => {
             if (document.getElementById("odd-sudo")) return;
             const link = document.createElement("button");
@@ -421,6 +422,10 @@
             } else if (read("tash-fulladmin") === "1") files["/home/guest/pleasehelp.txt"] = "do not trust the full sudo.";
             else files["/home/guest/help.txt"] = `${d}${suffix} ${month} ${y}`;
         }
+        // Forget lore files carried over from an earlier window
+        if (noLore) Object.keys(files)
+            .filter(key => /^\/(var|sessions|archive|home\/(kai|mira|unknown|you))(\/|$)/.test(key))
+            .forEach(key => delete files[key]);
         let secret = null; // password being typed
         let at = history.length;
         const say = text => term.write(text.replace(/\n/g, "\r\n") + "\r\n");
@@ -499,6 +504,12 @@
                     } else return say("website: unknown option");
                     return setTimeout(() => location.reload(), 1500);
                 }
+                if (name === "website" && args.join(" ") === "--no-lore") {
+                    write("tash-nolore", "1");
+                    write("tash-mods", JSON.stringify([...new Set([...(window.tashMods || []), "nolore"])]));
+                    say("lore disabled. No Lore modifier unlocked, reloading...");
+                    return setTimeout(() => location.reload(), 1500);
+                }
                 if (name === "website") {
                     if (args.join(" ") !== "--no-ascii") return say("usage: sudo website --no-ascii");
                     try {
@@ -557,7 +568,7 @@
         if (root2) commands.whoami = () => say("sudo");
 
         // Final boss, part 2: hop onto the "owner's phone" (all pretend)
-        if (!old && read("tash-stage") === "otp") {
+        if (!noLore && !old && read("tash-stage") === "otp") {
             commands["ssh-copy-id"] = (...args) => {
                 if (args.join(" ") !== "-i ~/.ssh/id_ed25519.pub guest@192.168.1.102") return say("ssh-copy-id: no route to host");
                 write("tash-keycopied", "1");
@@ -582,13 +593,13 @@
 
         // ---- The trap: everyone who found the bug before you ----
         let confirming = false;
-        if (!old && (read("tash-admin") === "1")) {
+        if (!noLore && !old && (read("tash-admin") === "1")) {
             commands.history = () => say(history.slice(0, -1).length ? history.slice(0, -1).join("\n")
                 : "1  sudo grant guest@tash --admin-access\n2  sudo grant guest@tash --full-admin-access\n3  ssh -p 22 owner@192.168.1.103\n4  exit\n5  exit\n6  exit\n7  why wont it exit");
             commands.mail = () => say("From: kai@tash\nSubject: read this BEFORE you type the password\n\nit is not a bug. bugs dont leave the door open on purpose.");
             commands.man = topic => say(topic === "sudo" ? "SUDO(8)\n\nNAME\n  sudo - dont.\n\nBUGS\n  it is not a bug." : "No manual entry. Try: man sudo");
         }
-        if (!old && read("tash-owner") === "1") {
+        if (!noLore && !old && read("tash-owner") === "1") {
             const stayed = read("tash-ending") === "trapped";
             Object.assign(files, {
                 "/var": null, "/var/log": null,
@@ -836,6 +847,7 @@
 // Signs that someone is still in there
 (() => {
     const get = key => { try { return localStorage.getItem("tash-" + key); } catch { return null; } };
+    if ((window.tashMods || []).includes("nolore")) return;
     console.log("%cif you are reading this in the console, you are looking the right way. some of us only got out of the window.", "color:#39ff6a;font:13px monospace");
     if (get("owner") !== "1") return;
     const title = document.title;

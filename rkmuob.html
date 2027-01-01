@@ -17,6 +17,7 @@ input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: i
 <label><span id="ps">sudo@tash $</span><input id="in" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="command"></label>
 <script>
 (() => {
+    try { if (localStorage.getItem("tash-mods")?.includes('"nolore"')) return location.replace("/"); } catch {}
     const get = k => { try { return localStorage.getItem("tash-" + k); } catch { return null; } };
     const set = (k, v) => { try { localStorage.setItem("tash-" + k, v); } catch {} };
     const pick = (set_, n) => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => set_[v % set_.length]).join("");

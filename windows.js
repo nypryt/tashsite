@@ -35,6 +35,7 @@
     window.tashFull = fun;
     if (window !== window.top) return; // not inside the Snake or demo frames
     const oldPage = /^\/(bodby|rkmuob)/.test(location.pathname);
+    if (oldPage && mods.includes("nolore")) location.replace("/"); // those pages are lore
 
     // Original drawings made for this site
     const svg = (box, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="100%">${body}</svg>`;
@@ -415,7 +416,7 @@
         }
         const flag = key => { try { return localStorage.getItem("tash-" + key) === "1"; } catch { return false; } };
         const available = [["noascii", "No ASCII", noascii], ["meme", "Meme words", memes],
-            ["nonewyear", "New Year Disabled", flag("nonewyear")], ["fireworks", "Fireworks", flag("ny2027")]].filter(m => m[2]);
+            ["nonewyear", "New Year Disabled", flag("nonewyear")], ["fireworks", "Fireworks", flag("ny2027")], ["nolore", "No Lore", flag("nolore")]].filter(m => m[2]);
         if (available.length && mode !== "pro") {
             const box = document.createElement("details");
             box.id = "mods";
@@ -716,6 +717,7 @@
         source.start();
     }
 
+    // Shells with gravity and drag: peony, willow, ring and crackle
     function fireworks() {
         const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
         if (!ctx) return;
@@ -724,37 +726,72 @@
         const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
         size();
         addEventListener("resize", size);
-        const colors = ["#ffd43b", "#ff6b9d", "#4dabf7", "#51cf66", "#b197fc", "#ff922b"];
-        let rockets = [], sparks = [], last = 0;
-        launch = () => rockets.push({ x: innerWidth * (.08 + Math.random() * .84), y: innerHeight,
-            top: innerHeight * (.1 + Math.random() * .4), color: colors[Math.random() * colors.length | 0] });
+        const hues = [2, 28, 45, 130, 195, 225, 275, 325], TAU = Math.PI * 2;
+        let rockets = [], stars = [], last = 0, before = 0;
+        const star = (x, y, vx, vy, hue, life, more) => stars.length < 1800 &&
+            stars.push({ x, y, vx, vy, hue, life, age: 0, drag: .965, g: .045, light: 62, width: 2.2, ...more });
+        launch = () => rockets.push({ x: innerWidth * (.1 + Math.random() * .8), y: innerHeight + 5,
+            vx: (Math.random() - .5) * 1.4, vy: -Math.sqrt(.18 * innerHeight * (.55 + Math.random() * .35)),
+            hue: hues[Math.random() * hues.length | 0], type: Math.random() * 4 | 0 });
+        function burst(r) {
+            const willow = r.type === 1, ring = r.type === 2, power = 3.6 + Math.random() * 3;
+            const second = Math.random() < .4 ? hues[Math.random() * hues.length | 0] : r.hue;
+            const count = ring ? 70 : 150;
+            for (let i = 0; i < count; i++) {
+                const angle = ring ? i / count * TAU : Math.random() * TAU, depth = Math.random() * 2 - 1;
+                const v = ring ? power : power * Math.sqrt(1 - depth * depth) * (.9 + Math.random() * .2); // a sphere seen flat
+                star(r.x, r.y, Math.cos(angle) * v, Math.sin(angle) * v * (ring ? .45 : 1),
+                    willow ? 40 : i % 3 ? r.hue : second, (willow ? 150 : 75) + Math.random() * 45,
+                    willow ? { drag: .982, g: .028, light: 70, width: 1.4 } : { crackle: r.type === 3 && i % 5 === 0 });
+            }
+            boom();
+        }
         const frame = time => {
+            const dt = Math.min(2.5, (time - (before || time)) / 16.7) || 1;
+            before = time;
             const busy = party || (show && Date.now() >= midnight);
-            if (time - last > (busy ? 500 : 1600)) { last = time; launch(); }
-            ctx.globalCompositeOperation = "destination-out"; // soft trails, no screen flashes
-            ctx.fillStyle = "rgba(0,0,0,.22)";
+            if (time - last > (busy ? 650 : 1800) * (.6 + Math.random())) { last = time; launch(); }
+            ctx.globalCompositeOperation = "destination-out"; // trails melt away
+            ctx.fillStyle = "rgba(0,0,0,.18)";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.globalCompositeOperation = "source-over";
+            ctx.globalCompositeOperation = "lighter"; // overlapping light adds up
+            ctx.lineCap = "round";
+            const line = (x1, y1, x2, y2, colour, width) => {
+                ctx.strokeStyle = colour;
+                ctx.lineWidth = width;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            };
             rockets = rockets.filter(r => {
-                r.y -= 9;
-                ctx.fillStyle = r.color;
-                ctx.fillRect(r.x, r.y, 3, 9);
-                if (r.y > r.top) return true;
-                for (let i = 0; i < 56; i++) {
-                    const a = i / 56 * 6.283, v = 1 + Math.random() * 4;
-                    sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color: r.color });
-                }
-                boom();
+                const x = r.x, y = r.y;
+                r.vy += .09 * dt;
+                r.x += r.vx * dt;
+                r.y += r.vy * dt;
+                line(x, y, r.x, r.y, "#ffe9b0", 2.5);
+                star(r.x, r.y, (Math.random() - .5) * .8, Math.random(), 38, 16, { width: 1, light: 70 });
+                if (r.vy < -.6) return true;
+                burst(r);
                 return false;
             });
-            sparks = sparks.filter(p => {
-                p.x += p.vx; p.y += p.vy; p.vy += .045; p.vx *= .985; p.life -= .014;
-                ctx.globalAlpha = Math.max(0, p.life);
-                ctx.fillStyle = p.color;
-                ctx.fillRect(p.x, p.y, 3, 3);
-                return p.life > 0;
+            stars = stars.filter(p => {
+                const x = p.x, y = p.y, slow = p.drag ** dt;
+                p.vx *= slow;
+                p.vy = p.vy * slow + p.g * dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.age += dt;
+                const left = 1 - p.age / p.life;
+                if (left <= 0) {
+                    if (p.crackle) for (let i = 0; i < 5; i++)
+                        star(p.x, p.y, Math.random() * 3 - 1.5, Math.random() * 3 - 1.5, 48, 14, { light: 85, width: 1 });
+                    return false;
+                }
+                // white-hot at first, then its colour, then fading
+                line(x, y, p.x, p.y, `hsla(${p.hue},100%,${left > .85 ? 90 : p.light}%,${Math.min(1, left * 1.6)})`, p.width);
+                return true;
             });
-            ctx.globalAlpha = 1;
             requestAnimationFrame(frame);
         };
         requestAnimationFrame(frame);

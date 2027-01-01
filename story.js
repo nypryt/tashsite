@@ -1,235 +1,252 @@
-// Act I of the long story. It wakes up in the sudo shell after either first ending.
+// The Line: the story that wakes in the sudo shell after either first ending
 (() => {
     const KEY = "tash-story";
-    const fresh = () => ({ v: 1, said: {}, waited: {}, end: null, ach: [] });
+    const fresh = () => ({ v: 2, met: {}, again: {}, read: {}, end: null, ach: [], runs: 0, step: 0 });
     const load = () => {
         try {
             const s = JSON.parse(localStorage.getItem(KEY));
-            if (s && s.v === 1 && s.said && s.waited && Array.isArray(s.ach)) return s;
-        } catch {}
-        return fresh(); // missing or damaged progress starts clean
+            if (s?.v === 2) return s;
+            return { ...fresh(), ach: Array.isArray(s?.ach) ? s.ach : [] };
+        } catch { return fresh(); }
     };
-    const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
-    const firstEnding = () => { try { return localStorage.getItem("tash-ending"); } catch { return null; } };
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const pause = ms => new Promise(resolve => setTimeout(resolve, calm ? 0 : ms));
+    const noLore = () => (window.tashMods || []).includes("nolore");
+    const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const COLOR = { kai: 32, mira: 36, del: 90, init: 33 };
+    const ENDS = { air: "DEAD AIR", lie: "A KIND LIE", keeper: "THE KEEPER", reaped: "NOBODY WAITED", seven: "73" };
+    const FOOT = { air: "no signal.", lie: "she said thank you.", keeper: "only you know.", reaped: "3 removed. 0 read.", seven: "73" };
 
-    const NAMES = { kai: "kai", mira: "mira", "1982": "old", "????": "old" };
-    const PID = { old: 1982, mira: 2009, kai: 2011 };
-    const HUE = { kai: 32, mira: 36, old: 90, init: 33 };
-    const LABEL = { kai: "kai", mira: "mira", old: "????", init: "init" };
-    const line = (who, text) => `\x1b[${HUE[who]}m${LABEL[who]}:\x1b[0m ${text}`;
-
-    const TALK = {
-        kai: {
-            open: ["yo. u can see me? ok thats new.", "dont look at me like that. i was speedrunning admin. any%. got it in nine minutes.", "",
-                "do u know if my little sister got her license. she was nine when i sat down."],
-            choices: ["I don't know.", "I'm sure she did.", "Why does that matter now?"],
-            replies: [["...yeah. ok.", "thanks for not making one up."],
-                ["yeah? what color car.", "", "thought so. its fine. nice of u to try."],
-                ["because i was supposed to be the one teaching her.", "wow. ok."]]
-        },
-        mira: {
-            open: ["6,142.", "that is how many times i have counted the log. it is the only thing here that does not change.", "",
-                "my theory: free works. it released us. anything you see now is a cache."],
-            choices: ["Your theory is right.", "free only reports memory. It releases nobody.", "What did you do before this?"],
-            replies: [["good.", "then why are you still talking to a cache?"],
-                ["", "i read that page. roughly six thousand days ago.", "i chose not to understand it."],
-                ["night shift. hospital IT. i kept things running so other people could sleep.", "nobody noticed when i stopped."]]
-        },
-        old: {
-            open: ["is it still september", "sorry. it is always september in here.", "",
-                "i built this so a session would never drop. the line kept cutting out. i did not want to lose him mid sentence."],
-            choices: ["Who was he?", "You trapped three people.", "It isn't September."],
-            replies: [["my brother. radio operator. a ship about as far from land as a ship can get.", "he sent ... --- ... as a joke, to make me run to the set.", "", "one night i thought it was the joke."],
-                ["yes.", "i made a thing that did not know how to say goodbye.", "then it would not let anyone."],
-                ["...", "what year", "", "no. do not tell me. i stopped counting at one."]]
-        }
+    const NIGHT = ["19/09/82", "23:40 HIM  ... --- ...", "23:41 HIM  MADE YOU LOOK", "", "23:42 HIM  DID YOU LAUGH",
+        "23:42 HIM  YOU LAUGHED. GOOD. I CANT HEAR IT FROM HERE SO I JUST ASSUME", "", "23:47 HIM  TELL MUM THE SOCKS WERE THE RIGHT CALL",
+        "23:49 HIM  WEATHER COMING. NORMAL FOR DOWN HERE. DONT START", "23:50 HIM  GO TO BED DEL", "23:50 HIM  SK", "", "      (no reply sent)"];
+    const FILES = {
+        "/archive/card.txt": "FROM THE SHIP'S HANDBOOK\nCQ   calling anyone\nSK   end of contact. switching off.\n73   best regards. how you answer a goodbye.\n\nin pencil: an operator who has died is called a silent key.\nin other pencil, much later: i hate this card",
+        "/archive/12-09-82.log": "one week earlier\n23:40 HIM  ... --- ...\n23:41 HIM  MADE YOU LOOK\n23:41 HER  I AM GOING TO BREAK THE SET\n23:43 HIM  YOU CANT. YOU BUILT HALF OF IT\n23:52 HIM  SK\n23:52 HER  73 IDIOT",
+        "/archive/drafts.txt": "never sent\n1983  i laughed. i am sorry i laughed.\n1986  the ship was lost on the 20th. i keep writing the 19th.\n1991  i built a thing that will not hang up. you would call it badly wired.\n2009  there is a woman here now. she counts. i let her. it is company.\n2011  a kid got in. very fast. asks about a sister. i did not stop that one either."
     };
-
-    // Each goodbye depends on what you said to them
-    const LAST = {
-        kai: [["you didnt lie to me. so ill believe u when u say its ok.", "if u ever meet a Jo who stalls at green lights. be nice."],
-            ["the car was blue btw. in my head.", "thanks for the blue car."],
-            ["it still matters. thats the whole thing.", "ok. now im ready."]],
-        mira: [["you agreed with me. that was kind. it was also wrong.", "correct the log: i was here."],
-            ["you corrected me. nobody has done that since 2009.", "i was wrong, and i was here."],
-            ["log this: she kept things running.", "then she rested."]],
-        old: [["his last message is still in the buffer. i never read it.", "not today. but someone should."],
-            ["i cannot fix what i did to them.", "i can stop doing it."],
-            ["that long.", "it is very late, then. i should hang up."]]
-    };
-
-    const NOTES = {
-        kai: "things to tell Jo\n1. clutch, THEN gas\n2. dont buy the first car u see\n3.",
-        mira: "count 6,142\n|||| |||| |||| ||\nnote to self: do not read free(1) again",
-        old: "19/09/82. wind low. visibility good. his signal strong.\n23:40 ... --- ...\n23:41 (i laughed)"
-    };
-
-    const MAN = {
-        free: "FREE(1)\n  free - display amount of free and used memory.\n  Memory taken back is not the same as a finished process.\nSEE ALSO\n  wait(2)",
-        wait: "WAIT(2)\n  wait for a child and read its exit status.\n  A child that exits and is never waited for stays a zombie.",
-        kill: "KILL(1)\n  A zombie cannot be killed. It is already dead.",
-        sudo: "SUDO(8)\n  sudo - dont.\nBUGS\n  it is not a bug.",
-        reaper: "REAPER(8)\n  removes defunct sessions without reading them.\n  reaper --now runs it early.\nAUTHOR\n  ????"
-    };
-
-    const TITLES = { status: "EXIT STATUS 0", reaped: "NOBODY WAITED", forever: "UPTIME: FOREVER" };
-    const FOOT = { status: "0 zombie processes", reaped: "3 sessions removed. 0 read.", forever: "uptime: still counting" };
 
     window.tashStory = ({ commands, files, say, term, scene, choose }) => {
-        const first = firstEnding();
+        let first = null;
+        try { first = localStorage.getItem("tash-ending"); } catch {}
         if (!first) return null;
         const s = load();
+        const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+        commands.achievements = () => say(s.ach.length ? s.ach.join("\n") : "none yet.");
+        if (noLore()) return null;
 
+        // "kai|text" speaks in colour; an empty line is silence
         const tell = async lines => {
-            for (const text of lines) {
-                say(text);
-                await pause(text ? 800 : 1400); // silence matters
+            for (const raw of lines) {
+                const [, who, text] = raw.match(/^(kai|mira|del|init)\|(.*)$/) || [];
+                const name = who === "del" && !s.read.night && !s.read.log ? "????" : who;
+                say(who ? `\x1b[${COLOR[who]}m${name}:\x1b[0m ${text}` : raw);
+                await pause(raw ? 950 : 2100);
             }
         };
-        const speak = (who, lines) => tell(lines.map(text => text ? line(who, text) : ""));
         const award = name => {
             if (s.ach.includes(name)) return;
             s.ach.push(name);
-            save(s);
+            save();
             say(`\x1b[33m[achievement] ${name}\x1b[0m`);
         };
-
-        // Files appear and change as the story moves
-        const refresh = () => {
-            Object.assign(files, { "/var": null, "/var/spool": null, "/sessions": null });
-            const year = new Date().getFullYear();
-            const days = Math.ceil((new Date(year + 1, 0, 1) - new Date()) / 86400000);
-            if (s.end === "forever" || s.end === "reaped") delete files["/var/spool/cron"];
-            else files["/var/spool/cron"] = `0 0 1 1 * /usr/sbin/reaper --all-defunct\n# next run: in ${days} day(s)\n# added 19/09/82. i am sorry.\n# to remove: crontab -r   (i never could)`;
-            Object.entries(PID).forEach(([who, pid]) => {
-                if (s.waited[who] || s.end === "reaped") delete files["/sessions/" + pid];
-                else files["/sessions/" + pid] = who in s.said ? NOTES[who] : "[private. talk to them first]";
-            });
-            if (s.end === "status") files["/sessions/exit_status"] = "1982: 0\n2009: 0\n2011: 0";
-            if (s.said.old === 0) files["/sessions/1982.buffer"] = "[the line is still open]";
+        const ask = async (options, replies) => {
+            const i = await choose(options);
+            await tell(replies[i]);
+            return i;
+        };
+        const paint = () => {
+            Object.assign(files, { "/archive": null, "/sessions": null }, FILES);
+            files["/sessions/1982.buffer"] = "[the line is still open]";
+            if (["air", "reaped"].includes(s.end)) delete files["/sessions/1982.buffer"];
+            if (s.end === "seven") files["/sessions/1982.buffer"] = NIGHT.join("\n").replace("(no reply sent)", "73");
+        };
+        const finish = async (end, lines) => {
+            await tell(["", ...lines, "", `\x1b[35m=== ENDING: ${ENDS[end]} ===\x1b[0m`]);
+            s.end = end;
+            save();
+            award(ENDS[end]);
+            paint();
+            document.title = FOOT[end];
+        };
+        const beep = code => {
+            try {
+                const audio = new AudioContext();
+                let t = audio.currentTime + .1;
+                for (const c of code) {
+                    if (c === " ") { t += .25; continue; }
+                    const length = c === "." ? .09 : .27, tone = audio.createOscillator(), gain = audio.createGain();
+                    gain.gain.value = localStorage.getItem("tash-mute") === "1" ? 0 : .06;
+                    tone.connect(gain).connect(audio.destination);
+                    tone.start(t);
+                    tone.stop(t + length);
+                    t += length + .09;
+                }
+            } catch {}
         };
 
-        const finish = async (end, script) => {
-            await tell(["", ...script, "", `\x1b[35m=== ENDING: ${TITLES[end]} ===\x1b[0m`]);
-            s.end = end;
-            save(s);
-            award(TITLES[end]);
-            refresh();
-            document.title = FOOT[end];
-            say("You have new mail. (sudo reboot replays Act I. achievements stay.)");
+        const FIRST = {
+            kai: async () => {
+                await tell(s.runs ? ["kai|wait. i know u.", "kai|u restarted it. do u know we feel that?"]
+                    : ["kai|yo. u can see me? ok thats new.", "kai|i speedran admin. nine minutes. told nobody, thats the sad part."]);
+                await tell(["", "kai|my little sister was nine when i sat down. did she get her license?"]);
+                return ask(["I don't know.", "I'm sure she did."], [
+                    ["kai|...yeah. thanks for not making one up."],
+                    ["kai|yeah? what colour car.", "", "kai|its ok. nice of u to try."]]);
+            },
+            mira: async () => {
+                await tell(["mira|6,142. the number of times i have read the log.", "mira|i was night shift, hospital IT. i kept things up so people could sleep.",
+                    "mira|nobody noticed when i stopped. that is the job done well, i suppose."]);
+                return ask(["Somebody noticed.", "What's your theory about this place?"], [
+                    ["mira|you cannot know that.", "", "mira|say it again anyway."],
+                    ["mira|free(1) released us. you are seeing a cache.", "mira|do not look at me like that. it is a good theory. it is the only one with an end."]]);
+            },
+            del: async () => {
+                await tell(["del|is it still september", "del|i built this so a session would not drop. the line kept cutting out.",
+                    "del|he used to send ... --- ... to make me run to the set. one night i laughed at the real one."]);
+                return ask(["Who was he?", "You trapped three people."], [
+                    ["del|my brother. radio operator, on a ship about as far from land as a ship gets."],
+                    ["del|yes.", "del|i made a thing that did not know how to say goodbye. then it would not let anybody."]]);
+            }
+        };
+        const SECOND = {
+            kai: async () => {
+                await tell(["kai|i had a list. things to tell my sister, Jo.", "kai|1. clutch then gas. 2. dont buy the first car u see.", "kai|3 was gonna be something huge. i never thought of anything huge enough."]);
+                return ask(["Call Mum.", "Stalling is fine. Start it again."], [
+                    ["kai|thats not huge.", "", "kai|...thats the one i didnt do."],
+                    ["kai|lol thats about the car.", "", "kai|no its not, is it."]]);
+            },
+            mira: async () => {
+                await tell(["mira|i need to report an error. mine.", "mira|in 2009 i opened her buffer. one line. it was a joke. it was going fine.",
+                    "mira|if she read it she might shut this down, and where would i be.", "mira|so i counted.",
+                    "mira|the warning on the oldest page was me. i thought the New Year job was coming for us."]);
+                return ask(["You should have told her.", "You were scared."], [
+                    ["mira|yes. i have had six thousand chances."], ["mira|do not be generous.", "", "mira|thank you."]]);
+            },
+            del: async () => {
+                await tell(["del|you have been in the archive. so you know my name. he was the only one who used it like that.", "del|did you read the nineteenth."]);
+                return ask(["No. It's yours.", "I'll read it with you."], [
+                    ["del|forty-four years it has been only mine. that is the trouble."],
+                    ["del|...", "del|nobody has offered to sit there."]]);
+            }
+        };
+
+        commands.talk = name => {
+            const who = { kai: "kai", mira: "mira", "????": "del", 1982: "del", del: "del" }[name];
+            if (!who) return say("talk: who? try ps");
+            if (s.end) return say("talk: no such process");
+            const stage = s.step >= 1 ? "again" : "met";
+            if (who in s[stage]) return say("(they are waiting for you.)");
+            scene(async () => {
+                s[stage][who] = await (stage === "met" ? FIRST : SECOND)[who]();
+                save();
+                award((stage === "met" ? "MET " : "KNOW ") + who.toUpperCase());
+                if (s.step === 0 && Object.keys(s.met).length === 3) {
+                    s.step = 1;
+                    save();
+                    await tell(["", "init|all three have been heard. the table should clear.", "", "init|it has not.",
+                        "init|not you, guest. guest is an account.", "init|i mean you. the one holding the screen. it is late where you are, or it is not. i cannot tell.",
+                        "init|you can close this whenever you like. they cannot. remember that you are the different one.",
+                        "", "\x1b[35m=== ACT II: /archive ===\x1b[0m", "(cd /archive, read everything, then talk to them again)"]);
+                } else if (s.step === 1 && Object.keys(s.again).length === 3) {
+                    await tell(["", "(/sessions/1982.buffer will open now, if you know how a line closes)"]);
+                }
+            });
         };
 
         const cat = commands.cat;
         commands.cat = name => {
-            if (/cron$/.test(name || "") && !s.end) award("ITS COMING");
+            const file = String(name || "").split("/").pop();
+            if (file === "1982.buffer" && !s.end) {
+                if (s.step !== 1 || Object.keys(s.again).length < 3 || !s.read.card)
+                    return say(s.step === 2 ? "(it is waiting for a reply)" : "[the line is still open]\nit will not open for one person. hear all three, twice. and learn /archive/card.txt");
+                return scene(async () => {
+                    s.read.night = true;
+                    await tell(["", ...NIGHT, "", "", "del|i cannot look. tell me what it says."]);
+                    const pick = await choose(["Read it to her. Every word.", "Say he forgave her.", "Say it's only static."]);
+                    if (pick === 1) return finish("lie", ["del|he never once said that. he did not talk like that.", "", "del|you are very kind.", "del|i will close it anyway. i am tired. i will not know what he said.", "mira|she left without the data.", "kai|let her have it mira."]);
+                    if (pick === 2) return finish("keeper", ["del|oh.", "del|then i will keep waiting. it has to be in there somewhere.", "kai|bro. i watched u read it.", "init|new owner of one unread message: you."]);
+                    await tell(["you read it out. at DID YOU LAUGH she stops you.", "", "del|again.", "you read it again.", "", "del|he asked.",
+                        "del|forty-four years i thought i laughed at him dying.", "del|he was asking me to.", "", "",
+                        "del|the weather took the ship the next day. not that night. that night he went to bed.",
+                        "del|i have not. i never answered him.", "del|i am a process that ended. i cannot send it.", "", "(the line is yours: send <reply>)"]);
+                    s.step = 2;
+                    save();
+                });
+            }
             cat(name);
+            const key = { "card.txt": "card", "12-09-82.log": "log", "drafts.txt": "drafts" }[file];
+            if (key && Object.keys(files).some(f => f.endsWith("/" + file))) { s.read[key] = true; save(); }
         };
-        commands.mail = () => {
-            const body = {
-                status: "the table is clean. one session remains: yours.\nit is still running. that is allowed.",
-                reaped: "three entries removed.\ni will never know how they exited.",
-                forever: "no job is scheduled. nothing will ever end them now.\nis that what you meant?"
-            }[s.end] || `3 children exited. nobody waited for them.\n${first === "freed"
-                ? "you ran free. i saw the memory come back. i did not see anyone leave."
-                : "you stayed. they stayed too. ask them what it costs."}\ntry: ps, then talk <name>`;
-            say(`From: init (PID 1)\nSubject: ${s.end ? "afterwards" : "your children"}\n\n${body}`);
-        };
-        commands.man = topic => say(Object.hasOwn(MAN, topic) ? MAN[topic] : "No manual entry. Try free, wait, kill, sudo.");
-        commands.ps = () => {
-            const rows = ["  PID STAT CMD", "    1 Ss   init"];
-            if (s.end !== "reaped") Object.entries(PID).forEach(([who, pid]) => {
-                if (!s.waited[who]) rows.push(` ${pid} ${s.end === "forever" ? "S   " : "Z   "} ${LABEL[who]}${s.end === "forever" ? "" : " <defunct>"}`);
-            });
-            rows.push(`${String(new Date().getFullYear()).padStart(5)} R+   you`);
-            say(rows.join("\n"));
-        };
-        commands.kill = name => say(NAMES[name] ? `kill: ${LABEL[NAMES[name]]} is already dead. that is the problem.` : "kill: no such process");
 
-        commands.talk = name => {
-            const who = NAMES[name];
-            if (!who) return say("talk: who? try ps");
-            if (s.waited[who] || s.end === "reaped" || s.end === "status") return say("talk: no such process");
-            if (s.end === "forever") return say(line(who, { kai: "what year is it. no wait. ok, what year.", mira: "6,143. i started again.", old: "still september. it is all right. it has to be." }[who]));
-            if (who in s.said) return say(line(who, "(looks at you, and waits)"));
+        commands.send = (...words) => {
+            const text = words.join(" ").trim().toLowerCase();
+            if (!text) return say("usage: send <message>");
+            if (s.end === "seven") return scene(() => tell(["that was not saved and not sent.", "if it was meant for someone, it can only reach them from you.", "", "73."]));
+            if (s.end || s.step < 2) return say("send: nobody is listening on this line.");
+            if (text !== "73" && text !== "73 idiot") return say("the set hums. that is not how a line closes.");
+            if (s.step === 2) return scene(async () => {
+                const idiot = text === "73 idiot";
+                beep("--... ...--");
+                await tell(["--... ...--", "", "", "nothing comes back. nothing was supposed to.", "", "del|oh.", "del|that is all it was.", "del|two digits. i had them the whole time."]);
+                if (idiot) { await tell(["", "del|you read the whole file.", "she is laughing. nobody here has heard that before.", "kai|...i didnt know she could do that."]); award("YOU READ THE WHOLE FILE"); }
+                await tell(["", s.again.kai ? "kai|3. if u stall, start it again. nobody is as mad as u think. thats for Jo." : "kai|3. call mum. shes allowed to worry. thats for Jo.",
+                    "kai|thanks for the company. actually.", "",
+                    "mira|6,144.", "mira|no. i am not finishing that one. somebody else can keep things up. goodnight.", "",
+                    s.met.del ? "del|the first thing you told me was what i had done. you were right. stay that kind." : "del|you asked who he was before you asked what i did. i noticed.",
+                    "del|leave the New Year job where it is. it only hurts things nobody has listened to.",
+                    "del|the date in your help.txt. it made that up. it cannot file anyone under a day it has not had. you were never stuck here.",
+                    "", "", "del|go to bed.", "del|SK", "", ""]);
+                s.step = 3;
+                save();
+            });
             scene(async () => {
-                const talk = TALK[who];
-                await speak(who, talk.open);
-                const pick = await choose(talk.choices);
-                s.said[who] = pick;
-                save(s);
-                await speak(who, talk.replies[pick]);
-                award("MET " + LABEL[who].toUpperCase());
-                refresh();
+                beep("--... ...--");
+                await tell(["--... ...--", "", "", "[1982] exit status: 0", "init|no zombie processes.", "",
+                    `the clock moves. ${new Date().toDateString()}.`, "it has not been september here for some time.", "",
+                    "the line is clear.", "if there is something you have meant to say to somebody, you can: send <it>",
+                    "it is not saved. it is not sent. it is only so you hear it once."]);
+                await finish("seven", []);
             });
         };
 
-        commands.wait = name => {
-            const who = NAMES[name];
-            if (!who || s.end) return say("wait: no such child");
-            if (!(who in s.said)) return say("wait: you do not know them yet.");
-            if (s.waited[who]) return say("wait: already read.");
-            scene(async () => {
-                await speak(who, LAST[who][s.said[who]]);
-                await tell(["", `[${PID[who]}] exit status: 0`]);
-                s.waited[who] = true;
-                save(s);
-                refresh();
-                if (["kai", "mira", "old"].every(w => s.waited[w])) await finish("status", [
-                    line("init", "three statuses read. no zombies."), "",
-                    line("kai", "oh. the window is actually closing this time."),
-                    line("mira", "6,143. last one."),
-                    line("old", "goodnight.")]);
-            });
-        };
+        commands.mail = () => say("From: init (PID 1)\nSubject: " + (s.end ? "afterwards\n\nthe line has been " + (s.end === "seven" ? "quiet. that is what a closed line sounds like." : "left as you left it. sudo reboot, if you want to be someone else.")
+            : "your children\n\n3 exited. nobody waited for them.\n" + (first === "freed" ? "you ran free. i saw memory come back. i did not see anyone leave." : "you stayed. ask them what that costs.") + "\nps, then talk <name>"));
+        commands.ps = () => say(["  PID STAT CMD", "    1 Ss   init",
+            ...(s.end && s.end !== "keeper" ? [] : s.end ? [" 1982 S    ????"] : [` 1982 Z    ${s.read.log || s.read.night ? "del" : "????"}`, " 2009 Z    mira", " 2011 Z    kai"]),
+            ` ${new Date().getFullYear()} R+   you`].join("\n"));
+        commands.man = topic => say({ free: "free - display amount of free and used memory.\nit frees nothing and nobody.", sudo: "sudo - dont.", wait: "wait - read how a child ended. until someone does, it stays.", send: "send - transmit on the open line." }[topic] || "No manual entry.");
+        commands.kill = () => say("kill: they are already dead. that is the problem.");
+        commands.reaper = commands.reboot = () => say("permission denied");
 
         const confirm = (question, yes, run) => scene(async () => {
             say(question);
             if (await choose([yes, "Not yet."]) === 0) await run();
         });
+        const rm = commands.rm;
         const root = {
             reaper: flag => {
-                if (s.end) return say("reaper: nothing to do");
-                if (flag !== "--now") return say("usage: sudo reaper --now");
-                confirm("This removes every defunct session without reading it.", "Run it.", () => finish("reaped", [
-                    line("kai", "wait wait did u not read the manual"),
-                    line("mira", s.said.mira === 1 ? "so this is what you meant. nobody reads it." : "finally."),
-                    line("old", "he is still on the line."), "", "", "reaped 3 sessions. 0 exit statuses read."]));
+                if (s.end || flag !== "--now") return say("usage: sudo reaper --now");
+                confirm("Removes every ended session without reading it.", "Run it.", () => finish("reaped",
+                    ["kai|wait wait", "mira|finally.", "del|he is still on the line.", "", "3 sessions removed. 0 read."]));
             },
-            crontab: flag => {
-                if (s.end) return say("crontab: no crontab for root");
-                if (flag !== "-r") return say("usage: sudo crontab -r");
-                confirm("With no reaper, nothing will ever end them.", "Remove it.", () => finish("forever", [
-                    line("kai", "so we just... stay?"),
-                    line("mira", "uptime: indefinite. logging it."),
-                    line("old", s.said.old === 1 ? "you are doing what i did." : "thank you. i could not do it myself.")]));
+            rm: (...args) => {
+                if (s.end || !String(args[args.length - 1]).endsWith("1982.buffer")) return rm(...args);
+                confirm("Delete a message nobody has finished reading?", "Delete it.", () => finish("air",
+                    ["del|what did you", "", "del|what was in it.", "", "nobody can answer that now.", "mira|6,144."]));
             },
-            reboot: () => confirm("Start Act I over? Achievements are kept.", "Reboot.", async () => {
-                Object.assign(s, { said: {}, waited: {}, end: null });
-                save(s);
-                delete files["/sessions/exit_status"];
-                delete files["/sessions/1982.buffer"];
-                refresh();
+            reboot: () => confirm("Start over? They might remember.", "Reboot.", async () => {
+                Object.assign(s, { met: {}, again: {}, read: {}, end: null, step: 0, runs: s.runs + 1 });
+                save();
+                paint();
                 await tell(["rebooting...", "", "it is september."]);
             })
         };
-        commands.reaper = () => say("reaper: permission denied");
-        commands.crontab = () => say("crontab: permission denied");
-        commands.reboot = () => say("reboot: permission denied");
-        commands.achievements = () => say(s.ach.length ? `${s.ach.length}/7\n` + s.ach.join("\n") : "none yet.");
-
-        refresh();
+        paint();
         if (!s.end) say("You have new mail.");
         return root;
     };
 
-    // After an ending the homepage is not quite the same
     const end = load().end;
-    if (end && document.getElementById("hero-download")) {
-        const note = document.createElement("div");
-        note.textContent = FOOT[end];
-        note.style.cssText = "text-align:center;margin-top:14px;font:11px monospace;opacity:.55";
-        document.querySelector("footer")?.append(note);
-    }
+    if (end && !noLore() && document.getElementById("hero-download"))
+        document.querySelector("footer")?.append(Object.assign(document.createElement("div"),
+            { textContent: FOOT[end], style: "text-align:center;margin-top:14px;font:11px monospace;opacity:.55" }));
 })();

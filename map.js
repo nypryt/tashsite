@@ -228,7 +228,7 @@
             const pins = (await api("GET")).filter(p => p.pid !== own?.pid || !own);
             if (own?.pid && !own.removed) pins.push(own);
             // Only an owner can see this one, out in the ocean
-            if (!showNY && localStorage.getItem("tash-owner") === "1") pins.push({ name: "????", lat: -48, lon: -123,
+            if (!showNY && !(window.tashMods || []).includes("nolore") && localStorage.getItem("tash-owner") === "1") pins.push({ name: "????", lat: -48, lon: -123,
                 country: "nowhere", date: "1982-09-19", note: "we are inside the server. ssh in, then: who" });
             const isOwn = p => Boolean(own?.pid) && p.pid === own.pid;
             const countries = new Set(pins.map(p => p.country).filter(Boolean)).size;
