@@ -160,23 +160,70 @@
         document.head.append(style);
     }
 
-    // Meme theme: every section gets a different look, all of them still
+    // Meme theme: stickers, weird sounds and bad jokes. Nothing flashes
     if (look === "meme" && !oldPage) {
         const style = document.createElement("style");
-        const part = (where, bg, ink, font) => `body ${where}, body ${where} :is(.feature, .os-card, .download-panel, .notes, .asset, .button, .wiki-sidebar, .channels button) { background: ${bg} !important; color: ${ink} !important; font-family: ${font} !important; border-color: ${ink} !important; }
-            body ${where} :is(h1, h1 span, h2, h3, p, a, small, strong, div, span, li) { color: ${ink} !important; text-shadow: none !important; }`;
-        style.textContent = [
-            part("nav:not(.wiki-sidebar)", "#ffe600", "#000", "Impact, sans-serif"),
-            part(".hero", "#2b0a3d", "#ff7ad9", "Impact, sans-serif"),
-            part("#downloads", "#c0c0c0", "#000080", "'Times New Roman', serif"),
-            part("#features", "#fff36b", "#d6006c", "'Comic Sans MS', cursive"),
-            part("#wiki", "#000000", "#39ff6a", "'Courier New', monospace"),
-            part("#release-notes", "#ffe0f0", "#7a1f56", "'Comic Sans MS', cursive"),
-            part("#changelog", "#04121c", "#5fd4ff", "Georgia, serif"),
-            part("#map", "#120b00", "#ffc14d", "'Courier New', monospace"),
-            "body .feature:nth-child(odd) { rotate: -1.5deg; } body .feature:nth-child(even) { rotate: 1.5deg; }"
-        ].join("\n");
+        style.textContent = `
+        html, html[data-secret] { --bg: #ffe600; --panel: #fff; --panel2: #fff; --border: #000; --purple: #000; --purple2: #ff2bd6; --text: #000; --muted: #222; --green: #0a7d2c; }
+        body, body .hero, body nav:not(.wiki-sidebar) { background-color: #ffe600 !important; color: #000; font-family: "Comic Sans MS", "Chalkboard SE", cursive !important; }
+        body :is(h1, h1 span, h2) { font-family: Impact, "Arial Black", sans-serif !important; text-transform: uppercase; color: #fff !important; -webkit-text-stroke: 2px #000; text-shadow: 4px 4px 0 #000 !important; }
+        body :is(.feature, .os-card, .download-panel, .notes, .asset, .button, .setup, .secret, .mapwin, .wiki-sidebar) { background: #fff !important; color: #000 !important; border: 4px solid #000 !important; box-shadow: 8px 8px 0 #ff2bd6 !important; }
+        body .feature:nth-child(odd) { rotate: -2.5deg; } body .feature:nth-child(even) { rotate: 2deg; } body .os-card:nth-child(odd) { rotate: 1.5deg; }
+        body :is(.term-bar, .secret header, .mapwin header, .ticker) { background: #0057ff !important; color: #fff !important; }
+        .sticker { position: absolute; z-index: 30; padding: 6px 12px; background: #ff2b2b; color: #fff; border: 3px solid #000; font: 900 18px Impact, sans-serif; cursor: pointer; white-space: nowrap; }
+        .meme-toast { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%) rotate(-2deg); z-index: 90; max-width: 90vw; padding: 12px 18px; background: #fff; color: #000; border: 4px solid #000; font: 900 clamp(15px, 4vw, 24px) Impact, sans-serif; text-align: center; pointer-events: none; }
+        @media (max-width: 900px) { .sticker { font-size: 11px; opacity: .85; } }`;
         document.head.append(style);
+        const pick = list => list[Math.random() * list.length | 0];
+        const jokes = ["bro really clicked that", "it works on my machine (it does not)", "99 bugs in the code... take one down... 127 bugs",
+            "me: one small fix. also me at 4am:", "Docker: it ran in the container so ship the container", "POV: you pushed to main on a Friday",
+            "nah bro is reading the jokes", "sudo make me a sandwich", "my code: *exists*  the compiler: absolutely not", "git commit -m \"stuff\""];
+        const muted = () => { try { return localStorage.getItem("tash-mute") === "1"; } catch { return false; } };
+        let audio = null;
+        const tone = (type, from, to, length, delay = 0, loud = .18) => {
+            const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + delay;
+            osc.type = type;
+            osc.frequency.setValueAtTime(from, t);
+            osc.frequency.exponentialRampToValueAtTime(to, t + length);
+            gain.gain.setValueAtTime(loud, t);
+            gain.gain.exponentialRampToValueAtTime(.001, t + length);
+            osc.connect(gain).connect(audio.destination);
+            osc.start(t);
+            osc.stop(t + length);
+        };
+        const sounds = [
+            () => { tone("sine", 160, 35, 1.1, 0, .5); tone("triangle", 90, 30, .9, 0, .3); },          // boom
+            () => tone("sawtooth", 220, 70, .45),                                                       // bruh
+            () => [0, .16, .32].forEach((d, i) => [466, 470, 587].forEach(f => tone("square", f, f, i === 2 ? .5 : .12, d, .05))), // airhorn
+            () => [0, .09, .18, .27].forEach((d, i) => tone("sine", 200 + i * 60, 600 + i * 90, .09, d)), // boing
+            () => [392, 370, 349, 262].forEach((f, i) => tone("triangle", f, i === 3 ? f * .85 : f, i === 3 ? .6 : .22, i * .24)) // sad trombone
+        ];
+        let toast, timer;
+        const react = () => {
+            toast?.remove();
+            toast = Object.assign(document.createElement("div"), { className: "meme-toast", textContent: pick(jokes) });
+            document.body.append(toast);
+            clearTimeout(timer);
+            timer = setTimeout(() => toast.remove(), 2600);
+            if (muted()) return;
+            try { audio ||= new AudioContext(); audio.resume(); pick(sounds)(); } catch {}
+        };
+        document.addEventListener("DOMContentLoaded", () => {
+            document.body.style.position = "relative";
+            ["BRUH", "SUS", "L + RATIO", "SKILL ISSUE", "CERTIFIED CLASSIC", "NPC DETECTED", "WHO LET BRO COOK", "TOUCH GRASS", "REAL", "NO CAP", "EMOTIONAL DAMAGE", "IT RUNS DOOM?"]
+                .forEach((text, i) => document.body.append(Object.assign(document.createElement("button"), {
+                    type: "button", className: "sticker", textContent: text,
+                    style: `${i % 2 ? "right" : "left"}:${4 + i * 7 % 30}px;top:${6 + i * 7.6}%;rotate:${(i % 5 - 2) * 7}deg` })));
+            const mute = Object.assign(document.createElement("button"), { type: "button" });
+            const label = () => mute.textContent = muted() ? "MEME SOUNDS: OFF" : "MEME SOUNDS: ON";
+            mute.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:95;font:900 13px Impact,sans-serif;background:#fff;color:#000;border:3px solid #000;padding:6px 10px;cursor:pointer";
+            mute.onclick = () => { try { localStorage.setItem("tash-mute", muted() ? "0" : "1"); } catch {} label(); };
+            label();
+            document.body.append(mute);
+            document.addEventListener("click", event => {
+                if (event.target !== mute && event.target.closest("button, a, .feature, .os-card")) react();
+            });
+        });
     }
 
     if (mods.includes("meme") && !oldPage) {

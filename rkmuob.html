@@ -87,5 +87,73 @@ input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: i
     input.focus();
 })();
 </script>
+<script>
+// Only a complete owner, wearing the hacker theme, sees what is underneath
+(() => {
+    const get = key => { try { return localStorage.getItem("tash-" + key); } catch { return null; } };
+    const all = ["uwu", "retro", "frozen", "memes", "noascii", "locked", "owner"].every(key => get(key) === "1");
+    if (!all || get("mode") !== "owner" || get("look") !== "rkmuob") return;
+    const out = document.getElementById("out"), input = document.getElementById("in"), ps = document.getElementById("ps");
+    const style = document.createElement("style");
+    style.textContent = `
+    body { background: repeating-linear-gradient(0deg, #000 0 3px, #0a0a0a 3px 4px); }
+    #out div { text-shadow: 2px 0 #f0f8, -2px 0 #0ff8; }
+    #out .bad { color: #ff5555; } #out .torn { transform: skewX(-18deg); opacity: .7; }
+    label { text-shadow: 2px 0 #f008, -2px 0 #00f8; }`;
+    document.head.append(style);
+    const pick = list => list[Math.random() * list.length | 0];
+    const corrupt = text => [...text].map(c => Math.random() < .12 ? pick("#%&@$?/\\|=+*") : c).join("");
+    const write = (text, cls = "") => {
+        const row = document.createElement("div");
+        row.textContent = text;
+        row.className = cls;
+        out.append(row);
+        scrollTo(0, document.body.scrollHeight);
+    };
+    const errors = ["ERROR 0x00000000: owner not found", "segmentation fault (core dumped)", "kernel panic - not syncing",
+        "I/O error, dev sda, sector 1982", "FATAL: cannot read permissions of ''", "bash: fork: Cannot allocate memory",
+        "Traceback (most recent call last):", "fs error: inode points to itself", "sudo: unable to resolve host tash",
+        "warning: clock skew detected", "E: dpkg was interrupted", "null pointer dereference at 00000000"];
+    const noise = () => {
+        const row = corrupt(pick(errors));
+        write(row, "bad" + (Math.random() < .2 ? " torn" : ""));
+        out.lastChild.style.marginLeft = (Math.random() * 12 | 0) + "ch";
+    };
+    out.textContent = "";
+    for (let i = 0; i < 22; i++) noise();
+    let extra = 0;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const timer = setInterval(() => ++extra > 30 ? clearInterval(timer) : noise(), 7000);
+    }
+    const files = ["why.png", "does_it.png", "kvua.wav"];
+    let inside = false;
+    const prompt = () => ps.textContent = inside ? "sudo@tash:/photos $" : "sudo@tash $";
+    prompt();
+    input.type = "text";
+    input.onkeydown = event => {
+        if (event.key !== "Enter") return;
+        const line = input.value.trim().replace(/\s+/g, " ");
+        input.value = "";
+        write(ps.textContent + " " + line);
+        const [command, ...rest] = line.split(" ");
+        const name = rest.join(" ").replace(/\/$/, "");
+        if (line === "ls") write(inside ? files.join("    ") : "photos");
+        else if (command === "cd" && name === "photos" && !inside) inside = true;
+        else if (command === "cd" && ["..", "/", "~", ""].includes(name)) inside = false;
+        else if (command === "download" && rest[0] === "get") {
+            const file = rest[1];
+            if (!inside || !files.includes(file)) write("download: no such file", "bad");
+            else {
+                // The original bytes, untouched
+                Object.assign(document.createElement("a"), { href: "/photos/" + file, download: file }).click();
+                write("downloading " + file + " ...");
+            }
+        } else if (command === "clear") out.textContent = "";
+        else if (command === "exit") location.href = "/";
+        else if (command) { write(corrupt("command not found: " + command), "bad"); noise(); }
+        prompt();
+    };
+})();
+</script>
 </body>
 </html>

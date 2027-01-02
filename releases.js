@@ -67,7 +67,7 @@
                 "https://api.github.com/repos/nypryt/Tash-Old/releases?per_page=100",
                 { headers: { Accept: "application/vnd.github.full+json" } });
             if (!response.ok) throw new Error();
-            ancient = (await response.json()).filter(r => !r.draft).sort(newer);
+            ancient = (await response.json()).filter(r => !r.draft && r.tag_name !== "unknown").sort(newer);
         } catch {
             ancient = null;
         }
